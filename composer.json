@@ -1,0 +1,59 @@
+{
+    "name": "chapzin/arquivix-notas",
+    "description": "PHP SDK for the Arquivix NFS-e API: issue Brazilian service invoices, calculate taxes, verify webhooks.",
+    "homepage": "https://notas.arquivix.com",
+    "support": {
+        "docs": "https://notas.arquivix.com/en/docs",
+        "issues": "https://github.com/chapzin/arquivix-notas-php/issues"
+    },
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "nfse",
+        "nota-fiscal",
+        "arquivix",
+        "brazil",
+        "fiscal",
+        "invoice",
+        "sdk"
+    ],
+    "authors": [
+        {
+            "name": "Arquivix",
+            "homepage": "https://notas.arquivix.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.2",
+        "guzzlehttp/guzzle": "^7.8",
+        "guzzlehttp/promises": "^2.0",
+        "psr/http-message": "^1.1 || ^2.0"
+    },
+    "require-dev": {
+        "php-http/mock-client": "^1.6",
+        "phpstan/phpstan": "^1.12 || ^2.0",
+        "phpunit/phpunit": "^10.5 || ^11.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "ArquivixNotas\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "ArquivixNotas\\Tests\\": "test/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "stan": "phpstan analyse --memory-limit=512M"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "php-http/discovery": false
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
