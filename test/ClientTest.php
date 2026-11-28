@@ -80,7 +80,7 @@ final class ClientTest extends TestCase
         self::assertNull($result->error);
         $request = $mock->getLastRequest();
         self::assertNotNull($request);
-        self::assertSame('https://api.notas.arquivix.com/v1/health/ready', (string) $request->getUri());
+        self::assertSame('https://api-notas.arquivix.com/v1/health/ready', (string) $request->getUri());
     }
 
     public function testHealthReturnsRawBodyWithoutEnvelope(): void

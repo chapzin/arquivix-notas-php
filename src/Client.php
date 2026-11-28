@@ -42,7 +42,7 @@ use InvalidArgumentException;
  */
 final class Client
 {
-    public const DEFAULT_BASE_URL = 'https://api.notas.arquivix.com';
+    public const DEFAULT_BASE_URL = 'https://api-notas.arquivix.com';
 
     public readonly Transport $transport;
     public readonly AccountantPackage $accountantPackage;

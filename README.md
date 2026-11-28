@@ -31,7 +31,7 @@ use ArquivixNotas\Client;
 
 $arquivix = new Client([
     'api_key' => 'arquivix_test_...', // or set ARQUIVIX_API_KEY
-    // 'base_url' => 'https://api.notas.arquivix.com', // default; also read from ARQUIVIX_BASE_URL
+    // 'base_url' => 'https://api-notas.arquivix.com', // default; also read from ARQUIVIX_BASE_URL
 ]);
 
 $result = $arquivix->companies->list(limit: 10);
@@ -313,7 +313,7 @@ Readonly wire types live in `ArquivixNotas\Types` (`Company`, `Invoice`, `Webhoo
 | Option | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `api_key` | `string` | `getenv('ARQUIVIX_API_KEY')` | Required. Sent as `X-API-Key` |
-| `base_url` | `string` | `getenv('ARQUIVIX_BASE_URL')`, then `https://api.notas.arquivix.com` | |
+| `base_url` | `string` | `getenv('ARQUIVIX_BASE_URL')`, then `https://api-notas.arquivix.com` | |
 | `prefix` | `string` | `v1` | |
 | `timeout` | `float` | `30.0` | Seconds |
 | `allow_insecure_http` | `bool` | `false` | `http://` is only accepted for loopback and private hosts unless enabled |
