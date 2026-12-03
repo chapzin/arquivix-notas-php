@@ -11,7 +11,7 @@ use ArquivixNotas\Transport;
  * NFS-e Arquivix Notas did not issue, imported read only from the national portal: the ones the
  * company issued elsewhere (`direction: issued`) and the ones it received as taker (`received`).
  * They cannot be cancelled or replaced here: `invoices->cancel` and `invoices->substitute` with
- * their id answer `409 EXTERNAL_INVOICE_READ_ONLY`.
+ * their id answer `409 ERROR_EXTERNAL_INVOICE_READ_ONLY`.
  */
 final class ExternalInvoices
 {

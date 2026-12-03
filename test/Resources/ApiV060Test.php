@@ -30,25 +30,25 @@ final class ApiV060Test extends TestCase
     public function testPaymentReminderDaysOutOfRangeIsAnError(): void
     {
         [$client] = MockApi::client([
-            MockApi::json(['statusCode' => 422, 'code' => 'PAYMENT_REMINDER_DAYS_INVALID', 'message' => 'Days', 'requestId' => 'r1'], 422),
+            MockApi::json(['statusCode' => 422, 'code' => 'ERROR_PAYMENT_REMINDER_DAYS_INVALID', 'message' => 'Days', 'requestId' => 'r1'], 422),
         ]);
 
         $result = $client->companies->setPaymentReminder('c_1', ['daysAfterIssue' => 40]);
 
         self::assertSame(422, $result->error?->status);
-        self::assertSame('PAYMENT_REMINDER_DAYS_INVALID', $result->error?->code);
+        self::assertSame('ERROR_PAYMENT_REMINDER_DAYS_INVALID', $result->error?->code);
     }
 
     public function testDevicesNeedAPersonNotAnApiKey(): void
     {
         [$client] = MockApi::client([
-            MockApi::json(['statusCode' => 403, 'code' => 'USER_REQUIRED', 'message' => 'Person only', 'requestId' => 'r2'], 403),
+            MockApi::json(['statusCode' => 403, 'code' => 'ERROR_USER_REQUIRED', 'message' => 'Person only', 'requestId' => 'r2'], 403),
         ]);
 
         $result = $client->devices->register('fcm-token', 'ios');
 
         self::assertSame(403, $result->error?->status);
-        self::assertSame('USER_REQUIRED', $result->error?->code);
+        self::assertSame('ERROR_USER_REQUIRED', $result->error?->code);
     }
 
     public function testDeviceRegisterAndPreferences(): void
@@ -79,7 +79,7 @@ final class ApiV060Test extends TestCase
         ];
         [$client] = MockApi::client([
             MockApi::json(['data' => [$external], 'pagination' => ['limit' => 50, 'hasMore' => false, 'nextCursor' => null]]),
-            MockApi::json(['statusCode' => 409, 'code' => 'EXTERNAL_INVOICE_READ_ONLY', 'message' => 'Read only', 'requestId' => 'r3'], 409),
+            MockApi::json(['statusCode' => 409, 'code' => 'ERROR_EXTERNAL_INVOICE_READ_ONLY', 'message' => 'Read only', 'requestId' => 'r3'], 409),
         ]);
 
         $page = $client->externalInvoices->list(['direction' => 'issued']);
@@ -87,7 +87,7 @@ final class ApiV060Test extends TestCase
 
         $cancel = $client->invoices->cancel('x_1', 'cancelamento pedido pelo tomador');
         self::assertSame(409, $cancel->error?->status);
-        self::assertSame('EXTERNAL_INVOICE_READ_ONLY', $cancel->error?->code);
+        self::assertSame('ERROR_EXTERNAL_INVOICE_READ_ONLY', $cancel->error?->code);
     }
 
     public function testRevenueSummaryByOriginAndOverviewSource(): void

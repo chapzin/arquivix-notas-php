@@ -8,7 +8,7 @@ use ArquivixNotas\Result;
 use ArquivixNotas\Transport;
 
 /**
- * Push notices a signed-in person wants. Called with an API key the API answers `403 USER_REQUIRED`.
+ * Push notices a signed-in person wants. Called with an API key the API answers `403 ERROR_USER_REQUIRED`.
  */
 final class NotificationPreferences
 {

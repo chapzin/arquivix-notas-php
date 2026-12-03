@@ -319,12 +319,12 @@ Off by default. When on, the customer of each NFS-e issued from then on gets at 
 
 ```php
 $reminder = $arquivix->companies->setPaymentReminder($companyId, ['enabled' => true, 'daysAfterIssue' => 3])->data;
-// $reminder['maxReminders'] === 2; errors PAYMENT_REMINDER_DAYS_INVALID, PAYMENT_REMINDER_REPLY_TO_INVALID
+// $reminder['maxReminders'] === 2; errors ERROR_PAYMENT_REMINDER_DAYS_INVALID, ERROR_PAYMENT_REMINDER_REPLY_TO_INVALID
 ```
 
 ### NFS-e issued elsewhere (read only)
 
-NFS-e the company issued outside Arquivix Notas (`direction: issued`) or received as taker (`received`), imported from the national portal. They cannot be cancelled or replaced here: `invoices->cancel` or `substitute` with their id answers `409 EXTERNAL_INVOICE_READ_ONLY`. `invoices->overview($period, 'all')` also shows them, as short read only lines with `source: "external"`.
+NFS-e the company issued outside Arquivix Notas (`direction: issued`) or received as taker (`received`), imported from the national portal. They cannot be cancelled or replaced here: `invoices->cancel` or `substitute` with their id answers `409 ERROR_EXTERNAL_INVOICE_READ_ONLY`. `invoices->overview($period, 'all')` also shows them, as short read only lines with `source: "external"`.
 
 ```php
 foreach ($arquivix->externalInvoices->iterate(['company_id' => $companyId, 'direction' => 'issued', 'year' => 2026]) as $note) {
@@ -334,7 +334,7 @@ foreach ($arquivix->externalInvoices->iterate(['company_id' => $companyId, 'dire
 
 ### Push notices (apps)
 
-`devices` and `notificationPreferences` belong to a signed-in person (session or OAuth token of the app): called with an API key they answer `403 USER_REQUIRED`.
+`devices` and `notificationPreferences` belong to a signed-in person (session or OAuth token of the app): called with an API key they answer `403 ERROR_USER_REQUIRED`.
 
 ```php
 $device = $arquivix->devices->register($fcmToken, 'android')->data; // the token is never answered back

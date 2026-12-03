@@ -9,7 +9,7 @@ use ArquivixNotas\Transport;
 
 /**
  * Phones that get push notices. They belong to a signed-in person: called with an API key the API
- * answers `403 USER_REQUIRED`.
+ * answers `403 ERROR_USER_REQUIRED`.
  */
 final class Devices
 {
@@ -30,7 +30,7 @@ final class Devices
     }
 
     /**
-     * DELETE /v1/devices/{id} — `404 DEVICE_NOT_FOUND` for an unknown device.
+     * DELETE /v1/devices/{id} — `404 ERROR_DEVICE_NOT_FOUND` for an unknown device.
      *
      * @return Result<mixed> `{deleted: true}`.
      */

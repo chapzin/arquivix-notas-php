@@ -125,7 +125,7 @@ final class Companies
      * PUT /v1/companies/{id}/payment-reminder — off by default. When on, the customer of each NFS-e issued
      * from then on gets at most 2 e-mails with the Pix QR Code, the copia e cola and the link of the note,
      * while it is authorized and not marked paid, and the company has a Pix key. Errors
-     * `422 PAYMENT_REMINDER_DAYS_INVALID` (1 to 30) and `422 PAYMENT_REMINDER_REPLY_TO_INVALID`.
+     * `422 ERROR_PAYMENT_REMINDER_DAYS_INVALID` (1 to 30) and `422 ERROR_PAYMENT_REMINDER_REPLY_TO_INVALID`.
      *
      * @param array{enabled?: bool, daysAfterIssue?: int, replyTo?: string|null} $params `replyTo` null uses
      *        the e-mail of the account owner.
