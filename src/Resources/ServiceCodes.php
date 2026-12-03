@@ -8,8 +8,7 @@ use ArquivixNotas\Result;
 use ArquivixNotas\Transport;
 
 /**
- * Service code suggestion (preview): `GET /service-codes/suggest` is not in the published
- * contract yet; until it is, the API may answer `404`.
+ * National service code (cTribNac) suggestions for a description in everyday words.
  */
 final class ServiceCodes
 {

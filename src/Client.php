@@ -24,6 +24,7 @@ use ArquivixNotas\Resources\InvoicePackage;
 use ArquivixNotas\Resources\Invoices;
 use ArquivixNotas\Resources\Plans;
 use ArquivixNotas\Resources\Schedules;
+use ArquivixNotas\Resources\EmailPreferences;
 use ArquivixNotas\Resources\ServiceCodes;
 use ArquivixNotas\Resources\ServiceFavorites;
 use ArquivixNotas\Resources\ServiceTaxProfiles;
@@ -56,6 +57,7 @@ final class Client
     public readonly Customers $customers;
     public readonly Cte $cte;
     public readonly ServiceCodes $serviceCodes;
+    public readonly EmailPreferences $emailPreferences;
     public readonly DpsSequence $dpsSequence;
     public readonly FiscalPortal $fiscalPortal;
     public readonly FiscalProfiles $fiscalProfiles;
@@ -120,6 +122,7 @@ final class Client
         $this->customers = new Customers($this->transport);
         $this->cte = new Cte($this->transport);
         $this->serviceCodes = new ServiceCodes($this->transport);
+        $this->emailPreferences = new EmailPreferences($this->transport);
         $this->dpsSequence = new DpsSequence($this->transport);
         $this->fiscalPortal = new FiscalPortal($this->transport);
         $this->fiscalProfiles = new FiscalProfiles($this->transport);

@@ -325,6 +325,37 @@ final class Invoices
     }
 
     /**
+     * GET /v1/invoices/{id}/pix — static Pix of the net amount of an authorized note (key of the
+     * company, no reconciliation).
+     *
+     * @return Result<mixed> `InvoicePix`: `invoiceId`, `copiaECola` and `amount` (null when there is nothing to pay).
+     */
+    public function pix(string $id): Result
+    {
+        return $this->http->request('GET', '/invoices/' . rawurlencode($id) . '/pix');
+    }
+
+    /**
+     * POST /v1/invoices/{id}/paid — marks the note paid by hand (`paidAt`); nothing is reconciled.
+     *
+     * @return Result<mixed> the invoice.
+     */
+    public function markPaid(string $id): Result
+    {
+        return $this->http->request('POST', '/invoices/' . rawurlencode($id) . '/paid');
+    }
+
+    /**
+     * DELETE /v1/invoices/{id}/paid — undoes {@see markPaid()}.
+     *
+     * @return Result<mixed> the invoice.
+     */
+    public function unmarkPaid(string $id): Result
+    {
+        return $this->http->request('DELETE', '/invoices/' . rawurlencode($id) . '/paid');
+    }
+
+    /**
      * POST /v1/invoices/{id}/discard — give up on a rejected NF-e or NFC-e.
      *
      * @return Result<mixed>

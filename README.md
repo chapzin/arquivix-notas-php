@@ -8,9 +8,9 @@
 - **Webhook signature check** in constant time.
 - Built on Guzzle 7, `phpstan` clean. Library only, no CLI.
 
-Status: NFS-e is in production. NF-e, NFC-e and CT-e work in homologação (test) only for now; production comes soon. Regimes: MEI and Simples Nacional. Em português: [README.pt-BR.md](README.pt-BR.md).
+Status: NFS-e is in production. NF-e, NFC-e and CT-e work in homologação (test) only for now; production comes soon. Regimes: MEI and Simples Nacional. Pix: each note carries a static Pix with the company key; there is no automatic reconciliation and a note is marked paid by hand. Em português: [README.pt-BR.md](README.pt-BR.md).
 
-Full API reference: <https://notas.arquivix.com/en/docs>. The machine-readable contract (OpenAPI 0.4.0, 129 operations) is at <https://notas.arquivix.com/openapi.json>; a copy is kept in `spec/openapi.json` and a test checks that every operation has an SDK method. What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+Full API reference: <https://notas.arquivix.com/en/docs>. The machine-readable contract (OpenAPI 0.4.0, 138 operations) is at <https://notas.arquivix.com/openapi.json>; a copy is kept in `spec/openapi.json` and a test checks that every operation has an SDK method. What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
@@ -282,13 +282,29 @@ $accepted = $arquivix->invoices->create($nfeBody, 'order-1'); // body with type:
 $ready = $arquivix->cte->readiness($companyId);
 ```
 
-### Suggest a service code (preview)
+### Suggest a service code
 
-`serviceCodes->suggest` follows `GET /service-codes/suggest`, which is not in the published contract yet; until it is, the API may answer `404`.
+`serviceCodes->suggest` (`GET /service-codes/suggest`) suggests national service codes (cTribNac) for a description in everyday words.
 
 ```php
 $s = $arquivix->serviceCodes->suggest('criação de sites', $companyId)->data;
 // $s['candidatos'][0]['cTribNac'], ['descricao'], ['confianca']; $s['aviso_mei'] for a MEI company
+```
+
+### Receive by Pix
+
+Save the company Pix key once: every authorized note then carries a static Pix (BR Code) of its net amount. The Pix is static, by the company key: there is no automatic reconciliation, and a note is marked paid by hand. A key that is not the company CNPJ needs `declaredByOwner: true`.
+
+```php
+$key = $arquivix->companies->setPixKey($companyId, ['type' => 'cnpj', 'key' => '12345678000195'])->data;
+$pix = $arquivix->invoices->pix($invoiceId)->data; // $pix['copiaECola'], $pix['amount']
+$arquivix->invoices->markPaid($invoiceId); // paidAt; unmarkPaid undoes it
+```
+
+### E-mail preferences
+
+```php
+$arquivix->emailPreferences->update(false);
 ```
 
 ## Errors
@@ -336,7 +352,7 @@ Every method returns `ArquivixNotas\Result`.
 
 | Resource | Methods |
 | --- | --- |
-| `companies` | `create`, `get`, `update`, `remove`, `list`, `iterate`, `revenueSummary`, `getNfeSettings`, `updateNfeSettings` |
+| `companies` | `create`, `get`, `update`, `remove`, `list`, `iterate`, `revenueSummary`, `getNfeSettings`, `updateNfeSettings`, `getPixKey`, `setPixKey`, `deletePixKey` |
 | `certificates` | `upload`, `list`, `remove`, `procurador` |
 | `fiscalProfiles` | `list`, `upsert`, `approve` |
 | `serviceTaxProfiles` | `list`, `create`, `update`, `remove`, `approve` |
@@ -346,9 +362,10 @@ Every method returns `ArquivixNotas\Result`.
 | `serviceFavorites` | `list`, `create`, `remove` |
 | `customers` | `search`, `iterate`, `get`, `update`, `remove` |
 | `cnpj` | `lookup` |
-| `invoices` | `create`, `createBatch`, `calculate`, `get`, `list`, `iterate`, `events`, `pdf`, `xml`, `downloadUrl`, `sendEmail`, `cancel`, `substitute`, `overview`, `review`, `validate`, `getByExternalId`, `resubmit`, `correct`, `discard`, `sync`, `eventXml`, `numbering`, `numberGaps`, `createInutilization`, `listInutilizations`, `inutilizationXml` |
+| `invoices` | `create`, `createBatch`, `calculate`, `get`, `list`, `iterate`, `events`, `pdf`, `xml`, `downloadUrl`, `sendEmail`, `cancel`, `substitute`, `overview`, `review`, `validate`, `getByExternalId`, `resubmit`, `correct`, `discard`, `sync`, `eventXml`, `numbering`, `numberGaps`, `createInutilization`, `listInutilizations`, `inutilizationXml`, `pix`, `markPaid`, `unmarkPaid` |
 | `cte` | `readiness`, `create`, `list`, `iterate`, `get`, `resubmit`, `cancel`, `correct`, `discard`, `sync`, `listEvents`, `eventXml`, `pdf`, `xml` |
-| `serviceCodes` | `suggest` (preview, outside the contract) |
+| `serviceCodes` | `suggest` |
+| `emailPreferences` | `get`, `update` |
 | `schedules` | `list`, `iterate`, `get`, `update`, `pause`, `resume`, `cancel`, `listRuns` |
 | `imports` | `start`, `list`, `get`, `emit`, `listRows`, `iterateRows`, `updateRow`, `discard`, `downloadTemplate`, `downloadErrors` |
 | `integrations` | `listProviders` |
@@ -401,7 +418,7 @@ The live contract test runs only when `ARQUIVIX_API_KEY` and `ARQUIVIX_BASE_URL`
 Packagist reads the git tags, so a release is a tag:
 
 1. Bump `ArquivixNotas\Version::VERSION` and add the entry in `CHANGELOG.md`.
-2. `git tag v0.4.0 && git push origin v0.4.0`.
+2. `git tag v0.5.0 && git push origin v0.5.0`.
 3. The `Release` workflow checks that the tag matches `Version::VERSION`, runs PHPStan and the tests, and creates the GitHub release with generated notes (it uses the built-in `GITHUB_TOKEN`; no secret is needed).
 
 One-time setup for Packagist (the repository owner): submit the repository at <https://packagist.org/packages/submit> (package `chapzin/arquivix-notas`), then in the repository's Settings > Webhooks add the Packagist webhook (or install the Packagist GitHub app) so every push and tag updates the package by itself. `API_TOKEN` and the webhook secret live on Packagist and GitHub, not in the workflow.

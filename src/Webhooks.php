@@ -65,6 +65,7 @@ final class Webhooks
         'cte.document.cancelled',
         'cte.document.cancellation_rejected',
         'cte.document.corrected',
+        'nfse.invoice.viewed',
     ];
 
     private function __construct()

@@ -79,6 +79,17 @@ final readonly class Invoice
         public ?string $substitutionDescription = null,
         /** `taker_rejected` or `blocked`, from the national portal; null otherwise. */
         public ?string $portalFlag = null,
+        /** When the customer first opened the public link (ISO), or null. */
+        public ?string $viewedAt = null,
+        /** When the issuer marked the note paid by hand (ISO), or null. There is no automatic Pix reconciliation. */
+        public ?string $paidAt = null,
+        /**
+         * The last error in plain Portuguese (NFS-e), or null: `codigo`, `mensagem_leiga`, `campo`, `acao`,
+         * `reconhecido`, `mensagem_original`.
+         *
+         * @var array<string, mixed>|null
+         */
+        public ?array $explainedError = null,
     ) {
     }
 
@@ -133,6 +144,9 @@ final readonly class Invoice
             self::wireStr($data, 'substitutesInvoiceId'),
             self::wireStr($data, 'substitutionDescription'),
             self::wireStr($data, 'portalFlag'),
+            self::wireStr($data, 'viewedAt'),
+            self::wireStr($data, 'paidAt'),
+            self::wireArr($data, 'explainedError'),
         );
     }
 }

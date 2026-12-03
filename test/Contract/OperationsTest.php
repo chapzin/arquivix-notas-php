@@ -175,6 +175,15 @@ final class OperationsTest extends TestCase
             'webhooks_test' => [fn (Client $c) => $c->webhooks->test('W1'), ['W1'], [], null],
             'certificates_procurador' => [fn (Client $c) => $c->certificates->procurador('C1'), ['C1'], [], null],
             'companies_getNfeSettings' => [fn (Client $c) => $c->companies->getNfeSettings('C1', 'sefaz'), ['C1'], ['check' => 'sefaz'], null],
+            'companies_getPixKey' => [fn (Client $c) => $c->companies->getPixKey('C1'), ['C1'], [], null],
+            'companies_setPixKey' => [fn (Client $c) => $c->companies->setPixKey('C1', ['type' => 'cnpj', 'key' => '12345678000195']), ['C1'], [], ['type' => 'cnpj', 'key' => '12345678000195']],
+            'companies_deletePixKey' => [fn (Client $c) => $c->companies->deletePixKey('C1'), ['C1'], [], null],
+            'emailPreferences_get' => [fn (Client $c) => $c->emailPreferences->get(), [], [], null],
+            'emailPreferences_update' => [fn (Client $c) => $c->emailPreferences->update(false), [], [], ['dasMeiReminder' => false]],
+            'invoices_getPix' => [fn (Client $c) => $c->invoices->pix('I1'), ['I1'], [], null],
+            'invoices_markPaid' => [fn (Client $c) => $c->invoices->markPaid('I1'), ['I1'], [], null],
+            'invoices_unmarkPaid' => [fn (Client $c) => $c->invoices->unmarkPaid('I1'), ['I1'], [], null],
+            'serviceCodes_suggest' => [fn (Client $c) => $c->serviceCodes->suggest('sites', 'C1'), [], ['q' => 'sites', 'company_id' => 'C1'], null],
             'companies_revenueSummary' => [fn (Client $c) => $c->companies->revenueSummary('C1', 2026), ['C1'], ['year' => '2026'], null],
             'companies_updateNfeSettings' => [fn (Client $c) => $c->companies->updateNfeSettings('C1', ['crt' => 1]), ['C1'], [], ['crt' => 1]],
             'cte_cancel' => [fn (Client $c) => $c->cte->cancel('T1', 'frete cancelado pelo tomador'), ['T1'], [], ['justification' => 'frete cancelado pelo tomador']],
@@ -227,12 +236,12 @@ final class OperationsTest extends TestCase
         return $out;
     }
 
-    public function testContractIsVersion040With129Operations(): void
+    public function testContractIsVersion040With138Operations(): void
     {
         $spec = self::spec();
 
         self::assertSame('0.4.0', $spec['info']['version']);
-        self::assertCount(129, self::contractOperations());
+        self::assertCount(138, self::contractOperations());
     }
 
     public function testEveryContractOperationIsImplementedAndNothingElseIsMapped(): void

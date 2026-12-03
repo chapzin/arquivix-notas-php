@@ -31,7 +31,7 @@ final class ApiV040Test extends TestCase
         self::assertSame('', $mock->getLastRequest()?->getUri()->getQuery());
     }
 
-    public function testServiceCodeSuggestIsAPreviewOutsideTheContract(): void
+    public function testServiceCodeSuggestSendsQueryAndCompany(): void
     {
         $answer = [
             'candidatos' => [['cTribNac' => '010701', 'item_lc116' => '1.07', 'descricao' => 'Suporte', 'motivo' => 'texto', 'confianca' => 'alta']],
