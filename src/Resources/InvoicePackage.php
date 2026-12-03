@@ -34,7 +34,7 @@ final class InvoicePackage
 
     /**
      * GET /v1/companies/{companyId}/invoice-package — the ZIP bytes as a DownloadedFile in `Result->data`.
-     * `PACKAGE_TOO_LARGE` (422) when the month exceeds the limit of the summary.
+     * `ERROR_PACKAGE_TOO_LARGE` (422) when the month exceeds the limit of the summary.
      *
      * @param string $month competence month, `YYYY-MM`.
      * @param string|null $include comma-separated parts, `xml`, `pdf` (default: both).

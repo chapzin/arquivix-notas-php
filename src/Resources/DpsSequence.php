@@ -27,7 +27,7 @@ final class DpsSequence
     }
 
     /**
-     * PUT /v1/companies/{id}/dps-sequence — error `DPS_NUMBER_BELOW_CURRENT` when the number goes back.
+     * PUT /v1/companies/{id}/dps-sequence — error `ERROR_DPS_NUMBER_BELOW_CURRENT` when the number goes back.
      *
      * @param int $lastNumber the last DPS number already used; the next note takes the following one.
      *

@@ -17,8 +17,8 @@ final class Cnpj
     }
 
     /**
-     * GET /v1/cnpj/{cnpj} — digits only (14). Errors use the codes `CNPJ_INVALID`
-     * (400/422) and `CNPJ_LOOKUP_UNAVAILABLE` (the registry did not answer).
+     * GET /v1/cnpj/{cnpj} — digits only (14). Errors use the codes `ERROR_CNPJ_INVALID`
+     * (400/422) and `ERROR_CNPJ_LOOKUP_UNAVAILABLE` (the registry did not answer).
      *
      * @return Result<mixed> `CnpjProfile`: active, address, legalName, mei, municipalityCode,
      *         simples, situation, tradeName.

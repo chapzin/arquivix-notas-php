@@ -101,7 +101,7 @@ final class ApiV030Test extends TestCase
     public function testBillingPlanWithoutAPlanIsAnErrorWithItsCode(): void
     {
         [$client] = MockApi::client([
-            MockApi::json(['statusCode' => 404, 'code' => 'NO_PLAN_ASSIGNED', 'message' => 'No plan', 'requestId' => 'r1'], 404),
+            MockApi::json(['statusCode' => 404, 'code' => 'ERROR_NO_PLAN_ASSIGNED', 'message' => 'No plan', 'requestId' => 'r1'], 404),
         ]);
 
         $result = $client->billing->plan();
@@ -109,19 +109,19 @@ final class ApiV030Test extends TestCase
         self::assertNull($result->data);
         self::assertNotNull($result->error);
         self::assertSame(404, $result->error->status);
-        self::assertSame('NO_PLAN_ASSIGNED', $result->error->code);
+        self::assertSame('ERROR_NO_PLAN_ASSIGNED', $result->error->code);
         self::assertSame('r1', $result->error->requestId);
     }
 
     public function testCnpjErrorsKeepTheirCodeAndRetryAfter(): void
     {
         [$client] = MockApi::client([
-            MockApi::json(['statusCode' => 503, 'code' => 'CNPJ_LOOKUP_UNAVAILABLE', 'message' => 'x'], 503, ['Retry-After' => '30']),
+            MockApi::json(['statusCode' => 503, 'code' => 'ERROR_CNPJ_LOOKUP_UNAVAILABLE', 'message' => 'x'], 503, ['Retry-After' => '30']),
         ]);
 
         $result = $client->cnpj->lookup('11222333000181');
 
-        self::assertSame('CNPJ_LOOKUP_UNAVAILABLE', $result->error?->code);
+        self::assertSame('ERROR_CNPJ_LOOKUP_UNAVAILABLE', $result->error?->code);
         self::assertSame(30, $result->error?->retryAfter);
     }
 

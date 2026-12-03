@@ -21,7 +21,7 @@ final class Billing
      *
      * `usage.avulso_balance` holds the loose notes; `subscription` has `stripe_portal_available`,
      * `stripe_subscription` and `pix_subscription`. A workspace without a plan gets a 404 with
-     * `code: "NO_PLAN_ASSIGNED"`.
+     * `code: "ERROR_NO_PLAN_ASSIGNED"`.
      *
      * @return Result<mixed>
      */
