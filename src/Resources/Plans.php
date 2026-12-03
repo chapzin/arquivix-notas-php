@@ -29,8 +29,8 @@ final class Plans
     }
 
     /**
-     * GET /v1/plans/{slug} — `free`, `solo`, `equipe`, `empresa` or `escala`
-     * (`self-hosted` on a self-hosted instance). Treat the slug as an open string.
+     * GET /v1/plans/{slug} — `free`, `solo`, `equipe`, `empresa` or `escala`.
+     * Treat the slug as an open string.
      *
      * Public, no API key needed. `$cycle`: `monthly` (default) or `annual`.
      *

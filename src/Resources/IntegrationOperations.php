@@ -38,6 +38,48 @@ final class IntegrationOperations
         return $this->http->request('POST', self::path($id) . '/retry');
     }
 
+    /**
+     * GET /v1/integrations/operations — sales that wait for you (plain list).
+     *
+     * @return Result<mixed> list of `IntegrationOperation`.
+     */
+    public function listPending(?string $environment = null, ?int $limit = null): Result
+    {
+        return $this->http->request('GET', '/integrations/operations', query: ['environment' => $environment, 'limit' => $limit]);
+    }
+
+    /**
+     * GET /v1/integrations/operations/{id} — one operation with what it is missing.
+     *
+     * @return Result<mixed>
+     */
+    public function get(string $id): Result
+    {
+        return $this->http->request('GET', self::path($id));
+    }
+
+    /**
+     * POST /v1/integrations/operations/{id}/ignore — give up on a sale.
+     *
+     * @return Result<mixed> `IntegrationOperation`.
+     */
+    public function ignore(string $id, string $reason): Result
+    {
+        return $this->http->request('POST', self::path($id) . '/ignore', json: ['reason' => $reason]);
+    }
+
+    /**
+     * POST /v1/integrations/operations/{id}/resolve — complete the data of a sale and issue its invoice. Safe to repeat.
+     *
+     * @param array{customer?: array<string, mixed>, sendEmail?: bool, service?: array<string, mixed>} $params
+     *
+     * @return Result<mixed>
+     */
+    public function resolve(string $id, array $params): Result
+    {
+        return $this->http->request('POST', self::path($id) . '/resolve', json: $params);
+    }
+
     private static function path(string $id): string
     {
         return '/integrations/operations/' . rawurlencode($id);

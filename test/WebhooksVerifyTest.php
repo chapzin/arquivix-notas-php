@@ -60,7 +60,7 @@ final class WebhooksVerifyTest extends TestCase
 
     public function testExportsTwelveWebhookEvents(): void
     {
-        self::assertCount(12, Webhooks::WEBHOOK_EVENTS);
+        self::assertCount(50, Webhooks::WEBHOOK_EVENTS);
         self::assertContains('nfse.invoice.taker_rejected', Webhooks::WEBHOOK_EVENTS);
         self::assertContains('nfse.invoice.cancelled', Webhooks::WEBHOOK_EVENTS);
         self::assertContains('nfse.invoice.cancellation_rejected', Webhooks::WEBHOOK_EVENTS);

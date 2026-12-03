@@ -18,12 +18,13 @@ final class ServiceFavorites
 
     /**
      * GET /v1/companies/{companyId}/service-favorites — `data` is a plain list (no pagination).
+     * `kind` filters by `service` or `product`.
      *
      * @return Result<mixed> list of `ServiceFavorite`.
      */
-    public function list(string $companyId): Result
+    public function list(string $companyId, ?string $kind = null): Result
     {
-        return $this->http->request('GET', self::path($companyId));
+        return $this->http->request('GET', self::path($companyId), query: ['kind' => $kind]);
     }
 
     /**

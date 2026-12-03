@@ -8,7 +8,9 @@
 - **Webhook signature check** in constant time.
 - Built on Guzzle 7, `phpstan` clean. Library only, no CLI.
 
-Full API reference: <https://notas.arquivix.com/en/docs>. The machine-readable contract (OpenAPI 0.3.0, 94 operations) is at <https://notas.arquivix.com/openapi.json>; a copy is kept in `spec/openapi.json` and a test checks that every operation has an SDK method. What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+Status: NFS-e is in production. NF-e, NFC-e and CT-e work in homologação (test) only for now; production comes soon. Regimes: MEI and Simples Nacional. Em português: [README.pt-BR.md](README.pt-BR.md).
+
+Full API reference: <https://notas.arquivix.com/en/docs>. The machine-readable contract (OpenAPI 0.4.0, 129 operations) is at <https://notas.arquivix.com/openapi.json>; a copy is kept in `spec/openapi.json` and a test checks that every operation has an SDK method. What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
@@ -189,7 +191,7 @@ $arquivix->imports->emit($import->data['id'], sendEmail: true);           // $ar
 
 ### Credits and plans
 
-`credits->balance()` answers `balance` (plan notes left plus loose notes), `planRemaining`, `avulsoBalance` and `hardLimit`. Plan slugs are `free`, `solo`, `equipe`, `empresa` and `escala` (`self-hosted` on a self-hosted instance): treat them as open strings. Extra notes cost R$ 0,99; `credits->previewPurchase(10)` prices a purchase (buying is done in the dashboard).
+`credits->balance()` answers `balance` (plan notes left plus loose notes), `planRemaining`, `avulsoBalance` and `hardLimit`. Plan slugs are `free`, `solo`, `equipe`, `empresa` and `escala` treat them as open strings. Extra notes cost R$ 0,99; `credits->previewPurchase(10)` prices a purchase (buying is done in the dashboard).
 
 To declare a deduction from the ISS base, send `'deduction'` (greater than 0 and less than `amount` minus `discount`). The invoice is still issued for the full `amount`, and you are responsible for the declared value.
 
@@ -259,6 +261,36 @@ $event = json_decode($rawBody, true); // deduplicate by $event['id']: the same e
 
 `Webhooks::WEBHOOK_EVENTS` lists the 12 events you can subscribe to (including `nfse.invoice.taker_rejected`). A webhook belongs to the environment of the key that created it: a `arquivix_test_` key cannot reach live webhooks, and URLs that resolve to private networks are refused. The `webhook.test` event is only sent by `webhooks->test()`.
 
+### Revenue of the year against the MEI limit
+
+```php
+$summary = $arquivix->companies->revenueSummary($companyId, 2026)->data;
+// $summary['faturado_ano'], $summary['limite_vigente'], $summary['percentual_usado'],
+// $summary['faixa'] ('ok' | 'atencao' | 'passou' | null), $summary['por_mes'] (12 months)
+```
+
+Sums the authorized NFS-e of the year by competence date. Without a year, the current one.
+
+### NF-e, NFC-e and CT-e (homologação)
+
+Available in the test environment only for now (a live key answers `NFE_PRODUCTION_DISABLED`). `invoices->create` takes the NF-e/NFC-e body with `type`; the documents come back as arrays shaped like the schemas of `spec/openapi.json`.
+
+```php
+$arquivix->companies->getNfeSettings($companyId, 'sefaz');
+$check = $arquivix->invoices->validate($nfeBody); // simulation, nothing is issued
+$accepted = $arquivix->invoices->create($nfeBody, 'order-1'); // body with type: nfe | nfce
+$ready = $arquivix->cte->readiness($companyId);
+```
+
+### Suggest a service code (preview)
+
+`serviceCodes->suggest` follows `GET /service-codes/suggest`, which is not in the published contract yet; until it is, the API may answer `404`.
+
+```php
+$s = $arquivix->serviceCodes->suggest('criação de sites', $companyId)->data;
+// $s['candidatos'][0]['cTribNac'], ['descricao'], ['confianca']; $s['aviso_mei'] for a MEI company
+```
+
 ## Errors
 
 `ArquivixNotas\ArquivixApiError` fields:
@@ -304,22 +336,24 @@ Every method returns `ArquivixNotas\Result`.
 
 | Resource | Methods |
 | --- | --- |
-| `companies` | `create`, `get`, `update`, `remove`, `list`, `iterate` |
-| `certificates` | `upload`, `list`, `remove` |
+| `companies` | `create`, `get`, `update`, `remove`, `list`, `iterate`, `revenueSummary`, `getNfeSettings`, `updateNfeSettings` |
+| `certificates` | `upload`, `list`, `remove`, `procurador` |
 | `fiscalProfiles` | `list`, `upsert`, `approve` |
 | `serviceTaxProfiles` | `list`, `create`, `update`, `remove`, `approve` |
-| `dpsSequence` | `get`, `set` |
+| `dpsSequence` | `get`, `set`, `check`, `confirm` |
 | `accountantPackage` | `get`, `update`, `send`, `listSends` |
 | `invoicePackage` | `summary`, `download` |
 | `serviceFavorites` | `list`, `create`, `remove` |
 | `customers` | `search`, `iterate`, `get`, `update`, `remove` |
 | `cnpj` | `lookup` |
-| `invoices` | `create`, `createBatch`, `calculate`, `get`, `list`, `iterate`, `events`, `pdf`, `xml`, `downloadUrl`, `sendEmail`, `cancel`, `substitute`, `overview`, `review` |
+| `invoices` | `create`, `createBatch`, `calculate`, `get`, `list`, `iterate`, `events`, `pdf`, `xml`, `downloadUrl`, `sendEmail`, `cancel`, `substitute`, `overview`, `review`, `validate`, `getByExternalId`, `resubmit`, `correct`, `discard`, `sync`, `eventXml`, `numbering`, `numberGaps`, `createInutilization`, `listInutilizations`, `inutilizationXml` |
+| `cte` | `readiness`, `create`, `list`, `iterate`, `get`, `resubmit`, `cancel`, `correct`, `discard`, `sync`, `listEvents`, `eventXml`, `pdf`, `xml` |
+| `serviceCodes` | `suggest` (preview, outside the contract) |
 | `schedules` | `list`, `iterate`, `get`, `update`, `pause`, `resume`, `cancel`, `listRuns` |
 | `imports` | `start`, `list`, `get`, `emit`, `listRows`, `iterateRows`, `updateRow`, `discard`, `downloadTemplate`, `downloadErrors` |
 | `integrations` | `listProviders` |
 | `integrationConnections` | `list`, `create`, `get`, `validate`, `updateCredentials`, `activate`, `pause`, `disconnect`, `listRules`, `replaceRules`, `listEvents`, `listOperations` |
-| `integrationOperations` | `completeCustomer`, `retry` |
+| `integrationOperations` | `listPending`, `get`, `ignore`, `resolve`, `completeCustomer`, `retry` |
 | `fiscalPortal` | `status` |
 | `webhooks` | `list`, `iterate`, `create`, `remove`, `test` |
 | `webhooks->deliveries` | `list`, `iterate`, `stats`, `retry` |
@@ -367,7 +401,7 @@ The live contract test runs only when `ARQUIVIX_API_KEY` and `ARQUIVIX_BASE_URL`
 Packagist reads the git tags, so a release is a tag:
 
 1. Bump `ArquivixNotas\Version::VERSION` and add the entry in `CHANGELOG.md`.
-2. `git tag v0.3.0 && git push origin v0.3.0`.
+2. `git tag v0.4.0 && git push origin v0.4.0`.
 3. The `Release` workflow checks that the tag matches `Version::VERSION`, runs PHPStan and the tests, and creates the GitHub release with generated notes (it uses the built-in `GITHUB_TOKEN`; no secret is needed).
 
 One-time setup for Packagist (the repository owner): submit the repository at <https://packagist.org/packages/submit> (package `chapzin/arquivix-notas`), then in the repository's Settings > Webhooks add the Packagist webhook (or install the Packagist GitHub app) so every push and tag updates the package by itself. `API_TOKEN` and the webhook secret live on Packagist and GitHub, not in the workflow.

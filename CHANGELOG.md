@@ -1,9 +1,23 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
+
+Aligns the SDK with API contract 0.4.0 (129 operations, 50 webhook events). NF-e, NFC-e and CT-e work in homologação (test) only for now; NFS-e is in production.
+
+### Added
+
+- `companies->revenueSummary($id, $year)`: revenue of the year against the MEI or Simples Nacional limit (snake_case `RevenueSummary`).
+- `companies->getNfeSettings` / `updateNfeSettings`, `certificates->procurador`, `dpsSequence->check` / `confirm`.
+- NF-e and NFC-e on `invoices`: `validate`, `getByExternalId`, `resubmit`, `correct`, `discard`, `sync`, `eventXml`, `numbering`, `numberGaps`, `createInutilization`, `listInutilizations`, `inutilizationXml`; `create` takes the NF-e/NFC-e body with `type`; `pdf($id, $layout)` takes `80mm` or `a4`.
+- `cte`: the 13 CT-e operations.
+- `integrationOperations`: `listPending`, `get`, `ignore`, `resolve`.
+- New filters: `invoices->list` `type` and `origin`; `schedules->list`/`listRuns` `type`; `serviceFavorites->list($companyId, $kind)`; `webhooks->deliveries->list(..., $invoiceId, $documentId, $eventType, $status)`.
+- `Webhooks::WEBHOOK_EVENTS` has 50 events.
+- `serviceCodes->suggest` (preview): follows `GET /service-codes/suggest`, not in the published contract yet; until it is, the API may answer `404`.
 
 ### Docs
 
+- README.pt-BR.md.
 - README: "AI agents (MCP)" section with the one-line connection for Claude Code and Cursor, a sample prompt and the link to the prompt recipes.
 
 ## 0.3.0
@@ -12,7 +26,7 @@ Follows the public API contract 0.3.0 ([openapi.json](https://notas.arquivix.com
 
 ### Breaking
 
-- **Plan slugs.** `developer`, `growth`, `scale` and `volume` are gone. The slugs are now `free`, `solo`, `equipe`, `empresa` and `escala` (plus `self-hosted` on a self-hosted instance). Treat the slug as an open string.
+- **Plan slugs.** `developer`, `growth`, `scale` and `volume` are gone. The slugs are now `free`, `solo`, `equipe`, `empresa` and `escala`. Treat the slug as an open string.
 - **`invoices->create()` with `options.type` `SCHEDULE`** answers with the schedule that was created (snake_case fields), not an invoice. `RECURRING` is new and behaves the same way. Use `Types\Schedule::isSchedule($result->data)` to tell the two answers apart, and `schedules->listRuns()` to follow the runs.
 - **`credits->balance()`** no longer has `overageUnits` and `overageAmountCents` (there is no overage billing). New fields: `planRemaining` and `avulsoBalance`; `balance` includes the loose notes. `Types\CreditBalance` lost `tenantId`, `overageUnits` and `overageAmountCents` and gained `planRemaining` and `avulsoBalance`; `balance` and `hardLimit` are now `int`.
 - **`billing->plan()`**: `usage.overage_units` and `usage.overage_amount_cents` are gone; new `usage.avulso_balance` and `subscription.stripe_portal_available`, `stripe_subscription`, `pix_subscription`. A workspace without a plan gets a 404 with `code: "NO_PLAN_ASSIGNED"`.

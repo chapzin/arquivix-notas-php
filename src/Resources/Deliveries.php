@@ -26,10 +26,17 @@ final class Deliveries
         ?string $environment = null,
         ?int $limit = null,
         ?string $cursor = null,
+        ?string $invoiceId = null,
+        ?string $documentId = null,
+        ?string $eventType = null,
+        ?string $status = null,
     ): Result {
         return $this->http->list(
             '/webhooks/deliveries',
-            ['hours' => $hours, 'environment' => $environment, 'limit' => $limit, 'cursor' => $cursor],
+            [
+                'hours' => $hours, 'environment' => $environment, 'limit' => $limit, 'cursor' => $cursor,
+                'invoice_id' => $invoiceId, 'document_id' => $documentId, 'event_type' => $eventType, 'status' => $status,
+            ],
             self::plain(),
         );
     }

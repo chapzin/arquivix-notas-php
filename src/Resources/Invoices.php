@@ -103,6 +103,8 @@ final class Invoices
      *     to?: string,
      *     externalId?: string,
      *     customerTaxId?: string,
+     *     type?: string,
+     *     origin?: string,
      *     limit?: int,
      *     cursor?: string
      * } $params
@@ -149,9 +151,9 @@ final class Invoices
      *
      * @return Result<mixed>
      */
-    public function pdf(string $id): Result
+    public function pdf(string $id, ?string $layout = null): Result
     {
-        return $this->http->requestRaw('GET', '/invoices/' . rawurlencode($id) . '/pdf');
+        return $this->http->requestRaw('GET', '/invoices/' . rawurlencode($id) . '/pdf', $layout === null ? null : ['layout' => $layout]);
     }
 
     /**
@@ -278,6 +280,138 @@ final class Invoices
     }
 
     /** @return \Closure(mixed): mixed */
+    /**
+     * POST /v1/invoices/validate — simulate an NF-e or NFC-e; nothing is issued.
+     *
+     * @param array<string, mixed> $params `NfeInvoiceRequest` or `NfceInvoiceRequest` (with `type`).
+     *
+     * @return Result<mixed> `NfeValidation`.
+     */
+    public function validate(array $params, bool $includeXml = false): Result
+    {
+        return $this->http->request('POST', '/invoices/validate', json: $params, query: $includeXml ? ['includeXml' => 'true'] : null);
+    }
+
+    /**
+     * GET /v1/invoices/external/{externalId} — find a document by your own id.
+     *
+     * @return Result<mixed>
+     */
+    public function getByExternalId(string $externalId): Result
+    {
+        return $this->http->request('GET', '/invoices/external/' . rawurlencode($externalId));
+    }
+
+    /**
+     * PUT /v1/invoices/{id} — send the corrected body of a rejected NF-e or NFC-e.
+     *
+     * @param array<string, mixed> $params `NfeRequest` (companyId, recipient, items, payments).
+     *
+     * @return Result<mixed>
+     */
+    public function resubmit(string $id, array $params): Result
+    {
+        return $this->http->request('PUT', '/invoices/' . rawurlencode($id), json: $params);
+    }
+
+    /**
+     * POST /v1/invoices/{id}/corrections — correction letter of an NF-e.
+     *
+     * @return Result<mixed>
+     */
+    public function correct(string $id, string $correction): Result
+    {
+        return $this->http->request('POST', '/invoices/' . rawurlencode($id) . '/corrections', json: ['correction' => $correction]);
+    }
+
+    /**
+     * POST /v1/invoices/{id}/discard — give up on a rejected NF-e or NFC-e.
+     *
+     * @return Result<mixed>
+     */
+    public function discard(string $id): Result
+    {
+        return $this->http->request('POST', '/invoices/' . rawurlencode($id) . '/discard');
+    }
+
+    /**
+     * POST /v1/invoices/{id}/sync — ask the SEFAZ for the final answer.
+     *
+     * @return Result<mixed>
+     */
+    public function sync(string $id): Result
+    {
+        return $this->http->request('POST', '/invoices/' . rawurlencode($id) . '/sync');
+    }
+
+    /**
+     * GET /v1/invoices/{id}/events/{eventId}/xml — raw XML of an event.
+     *
+     * @return Result<mixed>
+     */
+    public function eventXml(string $id, string $eventId): Result
+    {
+        return $this->http->requestRaw('GET', '/invoices/' . rawurlencode($id) . '/events/' . rawurlencode($eventId) . '/xml');
+    }
+
+    /**
+     * GET /v1/invoices/numbering — last number of each NF-e/NFC-e series.
+     *
+     * @param string $type `nfe` or `nfce`.
+     *
+     * @return Result<mixed> list of `NfeLastNumber`.
+     */
+    public function numbering(string $type, ?string $companyId = null): Result
+    {
+        return $this->http->request('GET', '/invoices/numbering', query: ['type' => $type, 'companyId' => $companyId]);
+    }
+
+    /**
+     * GET /v1/invoices/number-gaps — unused ranges of each series.
+     *
+     * @param string $type `nfe` or `nfce`.
+     *
+     * @return Result<mixed> list of `NfeNumberGap`.
+     */
+    public function numberGaps(string $type, ?string $companyId = null): Result
+    {
+        return $this->http->request('GET', '/invoices/number-gaps', query: ['type' => $type, 'companyId' => $companyId]);
+    }
+
+    /**
+     * POST /v1/invoices/inutilizations — inutilize a range of numbers.
+     *
+     * @param array{type: string, companyId: string, series: int, start: int, end: int, justification: string} $params
+     *
+     * @return Result<mixed> `NfeInutilization`.
+     */
+    public function createInutilization(array $params, ?string $idempotencyKey = null): Result
+    {
+        return $this->http->request('POST', '/invoices/inutilizations', json: $params, idempotencyKey: $idempotencyKey);
+    }
+
+    /**
+     * GET /v1/invoices/inutilizations — cursor-paginated.
+     *
+     * @param array{type: string, companyId?: string, status?: string, limit?: int, cursor?: string} $params
+     *
+     * @return Result<mixed> array{data: list<mixed>, pagination: array<string, mixed>}
+     */
+    public function listInutilizations(array $params): Result
+    {
+        return $this->http->list('/invoices/inutilizations', $params, self::plain());
+    }
+
+    /**
+     * GET /v1/invoices/inutilizations/{id}/xml — raw XML of an inutilization.
+     *
+     * @return Result<mixed>
+     */
+    public function inutilizationXml(string $id, string $type): Result
+    {
+        return $this->http->requestRaw('GET', '/invoices/inutilizations/' . rawurlencode($id) . '/xml', ['type' => $type]);
+    }
+
     private static function plain(): \Closure
     {
         return static fn (mixed $item): mixed => $item;

@@ -23,8 +23,8 @@ final class Schedules
     /**
      * GET /v1/schedules
      *
-     * @param array{status?: string, companyId?: string, limit?: int, cursor?: string} $params
-     *        `status`: `active`, `paused`, `completed` or `cancelled`.
+     * @param array{status?: string, companyId?: string, type?: string, limit?: int, cursor?: string} $params
+     *        `type`: `nfse` or `nfe`. `status`: `active`, `paused`, `completed` or `cancelled`.
      *
      * @return Result<mixed> array{data: list<mixed>, pagination: array<string, mixed>}
      */

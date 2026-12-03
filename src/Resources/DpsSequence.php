@@ -38,6 +38,26 @@ final class DpsSequence
         return $this->http->request('PUT', self::path($companyId), json: ['lastNumber' => $lastNumber]);
     }
 
+    /**
+     * POST /v1/companies/{id}/dps-sequence/check — asks the government which next numbers were used. Only reads.
+     *
+     * @return Result<mixed> `DpsNumberingCheck`.
+     */
+    public function check(string $companyId): Result
+    {
+        return $this->http->request('POST', self::path($companyId) . '/check');
+    }
+
+    /**
+     * POST /v1/companies/{id}/dps-sequence/confirm — marks the numbering as checked, optionally moving it forward.
+     *
+     * @return Result<mixed> `DpsSequence`.
+     */
+    public function confirm(string $companyId, ?int $lastNumber = null): Result
+    {
+        return $this->http->request('POST', self::path($companyId) . '/confirm', json: $lastNumber === null ? null : ['lastNumber' => $lastNumber]);
+    }
+
     private static function path(string $companyId): string
     {
         return '/companies/' . rawurlencode($companyId) . '/dps-sequence';

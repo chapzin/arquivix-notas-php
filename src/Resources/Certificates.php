@@ -70,4 +70,14 @@ final class Certificates
             '/companies/' . rawurlencode($companyId) . '/certificates/' . rawurlencode($certId),
         );
     }
+    /**
+     * GET /v1/companies/{companyId}/certificates/procurador — whether a procurador certificate signs for the company.
+     *
+     * @return Result<mixed> array{available: bool, taxId: string|null, companyProxy: bool}
+     */
+    public function procurador(string $companyId): Result
+    {
+        return $this->http->request('GET', '/companies/' . rawurlencode($companyId) . '/certificates/procurador');
+    }
+
 }

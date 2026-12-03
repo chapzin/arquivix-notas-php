@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Contract coverage: `spec/openapi.json` (contract 0.3.0) is the source of truth.
+ * Contract coverage: `spec/openapi.json` (contract 0.4.0) is the source of truth.
  *
  * Every operationId of the contract must have an entry in {@see operations()} (and no entry may
  * be missing from the contract), and every entry is called against a mocked HTTP layer to check
@@ -33,6 +33,11 @@ final class OperationsTest extends TestCase
         'invoicePackage_download',
         'imports_downloadTemplate',
         'imports_downloadErrors',
+        'invoices_downloadEventXml',
+        'invoices_downloadInutilizationXml',
+        'cte_downloadEventXml',
+        'cte_downloadPdf',
+        'cte_downloadXml',
     ];
 
     /** Operations that answer with `{data, pagination}`. */
@@ -50,6 +55,8 @@ final class OperationsTest extends TestCase
         'schedules_listRuns',
         'webhooks_list',
         'webhookDeliveries_list',
+        'invoices_listInutilizations',
+        'cte_list',
     ];
 
     /** @return array<string, mixed> */
@@ -133,7 +140,7 @@ final class OperationsTest extends TestCase
             'invoices_create' => [fn (Client $c) => $c->invoices->create($invoice, 'idem-1'), [], [], $invoice, true],
             'invoices_createBatch' => [fn (Client $c) => $c->invoices->createBatch([$invoice]), [], [], ['invoices' => [$invoice]]],
             'invoices_createDownloadUrl' => [fn (Client $c) => $c->invoices->downloadUrl('V1', 'pdf'), ['V1'], [], ['format' => 'pdf']],
-            'invoices_downloadPdf' => [fn (Client $c) => $c->invoices->pdf('V1'), ['V1'], [], null],
+            'invoices_downloadPdf' => [fn (Client $c) => $c->invoices->pdf('V1', '80mm'), ['V1'], ['layout' => '80mm'], null],
             'invoices_downloadXml' => [fn (Client $c) => $c->invoices->xml('V1'), ['V1'], [], null],
             'invoices_get' => [fn (Client $c) => $c->invoices->get('V1'), ['V1'], [], null],
             'invoices_list' => [fn (Client $c) => $c->invoices->list(['customerTaxId' => '52998224725', 'status' => 'authorized', 'limit' => 5]), [], ['customerTaxId' => '52998224725', 'status' => 'authorized', 'limit' => '5'], null],
@@ -153,19 +160,54 @@ final class OperationsTest extends TestCase
             'schedules_update' => [fn (Client $c) => $c->schedules->update('S1', ['frequency' => 'MONTHLY']), ['S1'], [], ['frequency' => 'MONTHLY']],
             'serviceFavorites_create' => [fn (Client $c) => $c->serviceFavorites->create('C1', ['label' => 'a', 'description' => 'b', 'serviceCode' => '010101']), ['C1'], [], ['label' => 'a', 'description' => 'b', 'serviceCode' => '010101']],
             'serviceFavorites_delete' => [fn (Client $c) => $c->serviceFavorites->remove('C1', 'F1'), ['C1', 'F1'], [], null],
-            'serviceFavorites_list' => [fn (Client $c) => $c->serviceFavorites->list('C1'), ['C1'], [], null],
+            'serviceFavorites_list' => [fn (Client $c) => $c->serviceFavorites->list('C1', 'product'), ['C1'], ['kind' => 'product'], null],
             'serviceTaxProfiles_approve' => [fn (Client $c) => $c->serviceTaxProfiles->approve('C1', 'T1'), ['C1', 'T1'], [], null],
             'serviceTaxProfiles_create' => [fn (Client $c) => $c->serviceTaxProfiles->create('C1', ['name' => 'a', 'serviceCode' => '010101', 'effectiveFrom' => '2026-01-01']), ['C1'], [], ['name' => 'a', 'serviceCode' => '010101', 'effectiveFrom' => '2026-01-01']],
             'serviceTaxProfiles_delete' => [fn (Client $c) => $c->serviceTaxProfiles->remove('C1', 'T1'), ['C1', 'T1'], [], null],
             'serviceTaxProfiles_list' => [fn (Client $c) => $c->serviceTaxProfiles->list('C1', '2026-11-24'), ['C1'], ['date' => '2026-11-24'], null],
             'serviceTaxProfiles_update' => [fn (Client $c) => $c->serviceTaxProfiles->update('C1', 'T1', ['name' => 'b']), ['C1', 'T1'], [], ['name' => 'b']],
-            'webhookDeliveries_list' => [fn (Client $c) => $c->webhooks->deliveries->list(24, 'test', 5, 'cur'), [], ['hours' => '24', 'environment' => 'test', 'limit' => '5', 'cursor' => 'cur'], null],
+            'webhookDeliveries_list' => [fn (Client $c) => $c->webhooks->deliveries->list(24, 'test', 5, 'cur', 'V1', null, 'nfe.document.authorized', 'failed'), [], ['hours' => '24', 'environment' => 'test', 'limit' => '5', 'cursor' => 'cur', 'invoice_id' => 'V1', 'event_type' => 'nfe.document.authorized', 'status' => 'failed'], null],
             'webhookDeliveries_retry' => [fn (Client $c) => $c->webhooks->deliveries->retry('D1'), ['D1'], [], null],
             'webhookDeliveries_stats' => [fn (Client $c) => $c->webhooks->deliveries->stats(24, 'live'), [], ['hours' => '24', 'environment' => 'live'], null],
             'webhooks_create' => [fn (Client $c) => $c->webhooks->create(['url' => 'https://example.com/h', 'events' => ['nfse.invoice.taker_rejected']]), [], [], ['url' => 'https://example.com/h', 'events' => ['nfse.invoice.taker_rejected']]],
             'webhooks_delete' => [fn (Client $c) => $c->webhooks->remove('W1'), ['W1'], [], null],
             'webhooks_list' => [fn (Client $c) => $c->webhooks->list(['limit' => 5, 'cursor' => 'cur']), [], ['limit' => '5', 'cursor' => 'cur'], null],
             'webhooks_test' => [fn (Client $c) => $c->webhooks->test('W1'), ['W1'], [], null],
+            'certificates_procurador' => [fn (Client $c) => $c->certificates->procurador('C1'), ['C1'], [], null],
+            'companies_getNfeSettings' => [fn (Client $c) => $c->companies->getNfeSettings('C1', 'sefaz'), ['C1'], ['check' => 'sefaz'], null],
+            'companies_revenueSummary' => [fn (Client $c) => $c->companies->revenueSummary('C1', 2026), ['C1'], ['year' => '2026'], null],
+            'companies_updateNfeSettings' => [fn (Client $c) => $c->companies->updateNfeSettings('C1', ['crt' => 1]), ['C1'], [], ['crt' => 1]],
+            'cte_cancel' => [fn (Client $c) => $c->cte->cancel('T1', 'frete cancelado pelo tomador'), ['T1'], [], ['justification' => 'frete cancelado pelo tomador']],
+            'cte_correct' => [fn (Client $c) => $c->cte->correct('T1', [['group' => 'ide', 'field' => 'natOp', 'value' => 'x']]), ['T1'], [], ['corrections' => [['group' => 'ide', 'field' => 'natOp', 'value' => 'x']]]],
+            'cte_create' => [fn (Client $c) => $c->cte->create(['companyId' => 'C1'], 'idem-4'), [], [], ['companyId' => 'C1'], true],
+            'cte_discard' => [fn (Client $c) => $c->cte->discard('T1'), ['T1'], [], null],
+            'cte_downloadEventXml' => [fn (Client $c) => $c->cte->eventXml('T1', 'E1'), ['T1', 'E1'], [], null],
+            'cte_downloadPdf' => [fn (Client $c) => $c->cte->pdf('T1'), ['T1'], [], null],
+            'cte_downloadXml' => [fn (Client $c) => $c->cte->xml('T1'), ['T1'], [], null],
+            'cte_get' => [fn (Client $c) => $c->cte->get('T1'), ['T1'], [], null],
+            'cte_list' => [fn (Client $c) => $c->cte->list(['companyId' => 'C1', 'limit' => 5]), [], ['companyId' => 'C1', 'limit' => '5'], null],
+            'cte_listEvents' => [fn (Client $c) => $c->cte->listEvents('T1'), ['T1'], [], null],
+            'cte_readiness' => [fn (Client $c) => $c->cte->readiness('C1'), [], ['companyId' => 'C1'], null],
+            'cte_resubmit' => [fn (Client $c) => $c->cte->resubmit('T1', ['companyId' => 'C1']), ['T1'], [], ['companyId' => 'C1']],
+            'cte_sync' => [fn (Client $c) => $c->cte->sync('T1'), ['T1'], [], null],
+            'dpsSequence_check' => [fn (Client $c) => $c->dpsSequence->check('C1'), ['C1'], [], null],
+            'dpsSequence_confirm' => [fn (Client $c) => $c->dpsSequence->confirm('C1', 41), ['C1'], [], ['lastNumber' => 41]],
+            'integrationOperations_get' => [fn (Client $c) => $c->integrationOperations->get('O1'), ['O1'], [], null],
+            'integrationOperations_ignore' => [fn (Client $c) => $c->integrationOperations->ignore('O1', 'venda de teste'), ['O1'], [], ['reason' => 'venda de teste']],
+            'integrationOperations_listPending' => [fn (Client $c) => $c->integrationOperations->listPending('test', 5), [], ['environment' => 'test', 'limit' => '5'], null],
+            'integrationOperations_resolve' => [fn (Client $c) => $c->integrationOperations->resolve('O1', ['sendEmail' => true]), ['O1'], [], ['sendEmail' => true]],
+            'invoices_correct' => [fn (Client $c) => $c->invoices->correct('V1', 'corrige o endereco do destinatario'), ['V1'], [], ['correction' => 'corrige o endereco do destinatario']],
+            'invoices_createInutilization' => [fn (Client $c) => $c->invoices->createInutilization(['type' => 'nfe', 'companyId' => 'C1', 'series' => 1, 'start' => 3, 'end' => 5, 'justification' => 'numeracao pulada por falha'], 'idem-5'), [], [], ['type' => 'nfe', 'companyId' => 'C1', 'series' => 1, 'start' => 3, 'end' => 5, 'justification' => 'numeracao pulada por falha'], true],
+            'invoices_discard' => [fn (Client $c) => $c->invoices->discard('V1'), ['V1'], [], null],
+            'invoices_downloadEventXml' => [fn (Client $c) => $c->invoices->eventXml('V1', 'E1'), ['V1', 'E1'], [], null],
+            'invoices_downloadInutilizationXml' => [fn (Client $c) => $c->invoices->inutilizationXml('U1', 'nfce'), ['U1'], ['type' => 'nfce'], null],
+            'invoices_getByExternalId' => [fn (Client $c) => $c->invoices->getByExternalId('pedido-9'), ['pedido-9'], [], null],
+            'invoices_listInutilizations' => [fn (Client $c) => $c->invoices->listInutilizations(['type' => 'nfe', 'limit' => 5]), [], ['type' => 'nfe', 'limit' => '5'], null],
+            'invoices_numberGaps' => [fn (Client $c) => $c->invoices->numberGaps('nfce', 'C1'), [], ['type' => 'nfce', 'companyId' => 'C1'], null],
+            'invoices_numbering' => [fn (Client $c) => $c->invoices->numbering('nfe'), [], ['type' => 'nfe'], null],
+            'invoices_resubmit' => [fn (Client $c) => $c->invoices->resubmit('V1', ['companyId' => 'C1']), ['V1'], [], ['companyId' => 'C1']],
+            'invoices_sync' => [fn (Client $c) => $c->invoices->sync('V1'), ['V1'], [], null],
+            'invoices_validate' => [fn (Client $c) => $c->invoices->validate(['type' => 'nfe'], true), [], ['includeXml' => 'true'], ['type' => 'nfe']],
         ];
     }
 
@@ -185,12 +227,12 @@ final class OperationsTest extends TestCase
         return $out;
     }
 
-    public function testContractIsVersion030With94Operations(): void
+    public function testContractIsVersion040With129Operations(): void
     {
         $spec = self::spec();
 
-        self::assertSame('0.3.0', $spec['info']['version']);
-        self::assertCount(94, self::contractOperations());
+        self::assertSame('0.4.0', $spec['info']['version']);
+        self::assertCount(129, self::contractOperations());
     }
 
     public function testEveryContractOperationIsImplementedAndNothingElseIsMapped(): void
@@ -252,7 +294,7 @@ final class OperationsTest extends TestCase
         self::assertSame($method, $request->getMethod());
         self::assertSame('/v1' . $expectedPath, $request->getUri()->getPath());
         self::assertSame(MockApi::API_KEY, $request->getHeaderLine('x-api-key'));
-        self::assertStringStartsWith('arquivix-notas-php/0.3.0', $request->getHeaderLine('User-Agent'));
+        self::assertStringStartsWith('arquivix-notas-php/' . \ArquivixNotas\Version::VERSION, $request->getHeaderLine('User-Agent'));
 
         parse_str($request->getUri()->getQuery(), $actualQuery);
         self::assertEquals($query, $actualQuery);

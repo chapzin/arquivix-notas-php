@@ -85,6 +85,42 @@ final class Companies
     }
 
     /** @return \Closure(mixed): mixed */
+    /**
+     * GET /v1/companies/{id}/revenue-summary — revenue of the year against the regime limit.
+     *
+     * @param int|null $year without it, the current year.
+     *
+     * @return Result<mixed> `RevenueSummary` (snake_case): `company_id`, `year`, `regime`, `faturado_ano`,
+     *         `por_mes` (12 months), `limite_vigente`, `limite_regra`, `percentual_usado`, `projecao_ano`,
+     *         `faixa` (`ok`, `atencao`, `passou` or null), `top_clientes`, `top_servicos`.
+     */
+    public function revenueSummary(string $id, ?int $year = null): Result
+    {
+        return $this->http->request('GET', '/companies/' . rawurlencode($id) . '/revenue-summary', query: ['year' => $year]);
+    }
+
+    /**
+     * GET /v1/companies/{id}/nfe-settings — NF-e/NFC-e settings; `check: "sefaz"` also asks the SEFAZ.
+     *
+     * @return Result<mixed> `CompanyNfeSettings`.
+     */
+    public function getNfeSettings(string $id, ?string $check = null): Result
+    {
+        return $this->http->request('GET', '/companies/' . rawurlencode($id) . '/nfe-settings', query: ['check' => $check]);
+    }
+
+    /**
+     * PUT /v1/companies/{id}/nfe-settings
+     *
+     * @param array<string, mixed> $params `UpdateCompanyNfeSettings`.
+     *
+     * @return Result<mixed> `CompanyNfeSettings`.
+     */
+    public function updateNfeSettings(string $id, array $params): Result
+    {
+        return $this->http->request('PUT', '/companies/' . rawurlencode($id) . '/nfe-settings', json: $params);
+    }
+
     private static function plain(): \Closure
     {
         return static fn (mixed $item): mixed => $item;
