@@ -122,6 +122,19 @@ final class CompaniesTest extends TestCase
         self::assertNull($remove->error);
     }
 
+    public function testGetKeepsNewAndUnknownMunicipalityAgreementStatus(): void
+    {
+        foreach (['no_national_issuer', 'status_from_the_future'] as $status) {
+            $agreement = ['status' => $status, 'agreementType' => null, 'checkedAt' => '2026-12-03T12:00:00Z'];
+            [$client] = MockApi::client([MockApi::json(['data' => self::COMPANY + ['municipalityAgreement' => $agreement]])]);
+
+            $result = $client->companies->get(self::COMPANY['id']);
+
+            self::assertNull($result->error);
+            self::assertSame($status, $result->data['municipalityAgreement']['status']);
+        }
+    }
+
     public function testIterateWalksEveryCursorPage(): void
     {
         [$client, $mock] = MockApi::client([
