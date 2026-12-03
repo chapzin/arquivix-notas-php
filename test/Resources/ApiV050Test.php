@@ -79,4 +79,49 @@ final class ApiV050Test extends TestCase
         self::assertSame('{"dasMeiReminder":false}', (string) $mock->getLastRequest()?->getBody());
         self::assertContains('nfse.invoice.viewed', Webhooks::WEBHOOK_EVENTS);
     }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function revenueSummary(array $overrides): array
+    {
+        return array_merge([
+            'company_id' => 'c_1', 'year' => 2026, 'regime' => 'MEI', 'faturado_ano' => 64800,
+            'por_mes' => array_fill(0, 12, 5400), 'limite_vigente' => 81000, 'limite_regra' => 'MEI: R$ 81.000,00',
+            'percentual_usado' => 80, 'projecao_ano' => 64800, 'faixa' => 'atencao',
+            'excesso' => null, 'excesso_efeito' => null, 'aviso_ano_anterior' => null,
+            'top_clientes' => [], 'top_servicos' => [],
+        ], $overrides);
+    }
+
+    public function testRevenueSummaryOfAMeiAboveTheLimitCarriesTheExcess(): void
+    {
+        $efeito = 'Acima de 20% do limite: a empresa deixa de ser MEI desde 1º de janeiro (LC 123/2006, art. 18-A, §7º, III).';
+        $aviso = 'Em 2025 o faturamento passou do limite do MEI: a empresa pode não ser mais MEI em 2026.';
+        [$client] = MockApi::client([MockApi::json(['data' => self::revenueSummary([
+            'faturado_ano' => 102000, 'percentual_usado' => 125.93, 'faixa' => 'passou',
+            'excesso' => 'acima_20', 'excesso_efeito' => $efeito, 'aviso_ano_anterior' => $aviso,
+        ])])]);
+
+        $result = $client->companies->revenueSummary('c_1', 2026);
+
+        self::assertNull($result->error);
+        self::assertSame('acima_20', $result->data['excesso']);
+        self::assertSame($efeito, $result->data['excesso_efeito']);
+        self::assertSame($aviso, $result->data['aviso_ano_anterior']);
+    }
+
+    public function testRevenueSummaryOutsideTheMeiHasNoExcess(): void
+    {
+        [$client] = MockApi::client([MockApi::json(['data' => self::revenueSummary([
+            'regime' => 'Simples Nacional', 'limite_vigente' => 4800000, 'percentual_usado' => 1.35, 'faixa' => 'ok',
+        ])])]);
+
+        $result = $client->companies->revenueSummary('c_1');
+
+        self::assertSame('Simples Nacional', $result->data['regime']);
+        self::assertNull($result->data['excesso']);
+        self::assertNull($result->data['excesso_efeito']);
+        self::assertNull($result->data['aviso_ano_anterior']);
+    }
 }

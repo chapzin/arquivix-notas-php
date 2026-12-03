@@ -92,7 +92,9 @@ final class Companies
      *
      * @return Result<mixed> `RevenueSummary` (snake_case): `company_id`, `year`, `regime`, `faturado_ano`,
      *         `por_mes` (12 months), `limite_vigente`, `limite_regra`, `percentual_usado`, `projecao_ano`,
-     *         `faixa` (`ok`, `atencao`, `passou` or null), `top_clientes`, `top_servicos`.
+     *         `faixa` (`ok`, `atencao`, `passou` or null), `excesso` (`ate_20`, `acima_20` or null),
+     *         `excesso_efeito` and `aviso_ano_anterior` (Portuguese text or null; all three null outside
+     *         the MEI), `top_clientes`, `top_servicos`.
      */
     public function revenueSummary(string $id, ?int $year = null): Result
     {

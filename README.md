@@ -267,6 +267,7 @@ $event = json_decode($rawBody, true); // deduplicate by $event['id']: the same e
 $summary = $arquivix->companies->revenueSummary($companyId, 2026)->data;
 // $summary['faturado_ano'], $summary['limite_vigente'], $summary['percentual_usado'],
 // $summary['faixa'] ('ok' | 'atencao' | 'passou' | null), $summary['por_mes'] (12 months)
+// $summary['excesso'] ('ate_20' | 'acima_20' | null), $summary['excesso_efeito'], $summary['aviso_ano_anterior'] (MEI above the limit; all three null outside the MEI)
 ```
 
 Sums the authorized NFS-e of the year by competence date. Without a year, the current one.

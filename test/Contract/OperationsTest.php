@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Contract coverage: `spec/openapi.json` (contract 0.4.0) is the source of truth.
+ * Contract coverage: `spec/openapi.json` (contract 0.5.0) is the source of truth.
  *
  * Every operationId of the contract must have an entry in {@see operations()} (and no entry may
  * be missing from the contract), and every entry is called against a mocked HTTP layer to check
@@ -240,7 +240,7 @@ final class OperationsTest extends TestCase
     {
         $spec = self::spec();
 
-        self::assertSame('0.4.0', $spec['info']['version']);
+        self::assertSame('0.5.0', $spec['info']['version']);
         self::assertCount(138, self::contractOperations());
     }
 
