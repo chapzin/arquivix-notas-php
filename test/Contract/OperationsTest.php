@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Contract coverage: `spec/openapi.json` (contract 0.5.0) is the source of truth.
+ * Contract coverage: `spec/openapi.json` (contract 0.6.0) is the source of truth.
  *
  * Every operationId of the contract must have an entry in {@see operations()} (and no entry may
  * be missing from the contract), and every entry is called against a mocked HTTP layer to check
@@ -57,6 +57,7 @@ final class OperationsTest extends TestCase
         'webhookDeliveries_list',
         'invoices_listInutilizations',
         'cte_list',
+        'externalInvoices_list',
     ];
 
     /** @return array<string, mixed> */
@@ -145,7 +146,7 @@ final class OperationsTest extends TestCase
             'invoices_get' => [fn (Client $c) => $c->invoices->get('V1'), ['V1'], [], null],
             'invoices_list' => [fn (Client $c) => $c->invoices->list(['customerTaxId' => '52998224725', 'status' => 'authorized', 'limit' => 5]), [], ['customerTaxId' => '52998224725', 'status' => 'authorized', 'limit' => '5'], null],
             'invoices_listEvents' => [fn (Client $c) => $c->invoices->events('V1', ['limit' => 5]), ['V1'], ['limit' => '5'], null],
-            'invoices_overview' => [fn (Client $c) => $c->invoices->overview('30d'), [], ['period' => '30d'], null],
+            'invoices_overview' => [fn (Client $c) => $c->invoices->overview('30d', 'all'), [], ['period' => '30d', 'source' => 'all'], null],
             'invoices_review' => [fn (Client $c) => $c->invoices->review('retry', ['V1', 'V2']), [], [], ['action' => 'retry', 'invoiceIds' => ['V1', 'V2']]],
             'invoices_sendEmail' => [fn (Client $c) => $c->invoices->sendEmail('V1', 'idem-2', 'outro@example.com'), ['V1'], [], ['email' => 'outro@example.com'], true],
             'invoices_substitute' => [fn (Client $c) => $c->invoices->substitute('V1', ['description' => 'corrigir descricao do servico'], 'idem-3'), ['V1'], [], ['description' => 'corrigir descricao do servico'], true],
@@ -184,7 +185,15 @@ final class OperationsTest extends TestCase
             'invoices_markPaid' => [fn (Client $c) => $c->invoices->markPaid('I1'), ['I1'], [], null],
             'invoices_unmarkPaid' => [fn (Client $c) => $c->invoices->unmarkPaid('I1'), ['I1'], [], null],
             'serviceCodes_suggest' => [fn (Client $c) => $c->serviceCodes->suggest('sites', 'C1'), [], ['q' => 'sites', 'company_id' => 'C1'], null],
-            'companies_revenueSummary' => [fn (Client $c) => $c->companies->revenueSummary('C1', 2026), ['C1'], ['year' => '2026'], null],
+            'companies_revenueSummary' => [fn (Client $c) => $c->companies->revenueSummary('C1', 2026, 'externa'), ['C1'], ['year' => '2026', 'origem' => 'externa'], null],
+            'companies_getPaymentReminder' => [fn (Client $c) => $c->companies->getPaymentReminder('C1'), ['C1'], [], null],
+            'companies_setPaymentReminder' => [fn (Client $c) => $c->companies->setPaymentReminder('C1', ['enabled' => true, 'daysAfterIssue' => 5, 'replyTo' => null]), ['C1'], [], ['enabled' => true, 'daysAfterIssue' => 5, 'replyTo' => null]],
+            'devices_register' => [fn (Client $c) => $c->devices->register('fcm-token-1', 'android'), [], [], ['token' => 'fcm-token-1', 'platform' => 'android']],
+            'devices_delete' => [fn (Client $c) => $c->devices->delete('D1'), ['D1'], [], null],
+            'notificationPreferences_get' => [fn (Client $c) => $c->notificationPreferences->get(), [], [], null],
+            'notificationPreferences_update' => [fn (Client $c) => $c->notificationPreferences->update(['invoiceViewed' => false]), [], [], ['push' => ['invoiceViewed' => false]]],
+            'externalInvoices_list' => [fn (Client $c) => $c->externalInvoices->list(['company_id' => 'C1', 'direction' => 'issued', 'year' => 2026, 'limit' => 5]), [], ['company_id' => 'C1', 'direction' => 'issued', 'year' => '2026', 'limit' => '5'], null],
+            'externalInvoices_get' => [fn (Client $c) => $c->externalInvoices->get('X1'), ['X1'], [], null],
             'companies_updateNfeSettings' => [fn (Client $c) => $c->companies->updateNfeSettings('C1', ['crt' => 1]), ['C1'], [], ['crt' => 1]],
             'cte_cancel' => [fn (Client $c) => $c->cte->cancel('T1', 'frete cancelado pelo tomador'), ['T1'], [], ['justification' => 'frete cancelado pelo tomador']],
             'cte_correct' => [fn (Client $c) => $c->cte->correct('T1', [['group' => 'ide', 'field' => 'natOp', 'value' => 'x']]), ['T1'], [], ['corrections' => [['group' => 'ide', 'field' => 'natOp', 'value' => 'x']]]],
@@ -236,12 +245,12 @@ final class OperationsTest extends TestCase
         return $out;
     }
 
-    public function testContractIsVersion040With138Operations(): void
+    public function testContractIsVersion060With146Operations(): void
     {
         $spec = self::spec();
 
-        self::assertSame('0.5.0', $spec['info']['version']);
-        self::assertCount(138, self::contractOperations());
+        self::assertSame('0.6.0', $spec['info']['version']);
+        self::assertCount(146, self::contractOperations());
     }
 
     public function testEveryContractOperationIsImplementedAndNothingElseIsMapped(): void

@@ -34,7 +34,12 @@ $resumo = $arquivix->companies->revenueSummary($empresaId, 2026)->data;
 // $resumo['excesso'] ('ate_20' | 'acima_20' | null), $resumo['excesso_efeito'], $resumo['aviso_ano_anterior'] (MEI acima do limite; os três nulos fora do MEI)
 ```
 
-Soma as NFS-e autorizadas do ano pela data de competência e compara com o limite do regime. Sem o ano, usa o ano corrente. `faixa` vale `ok`, `atencao` (a partir de 80% do limite), `passou` ou nulo quando não há limite.
+Soma as NFS-e autorizadas do ano pela data de competência e compara com o limite do regime. Sem o ano, usa o ano corrente. `faixa` vale `ok`, `atencao` (a partir de 80% do limite), `passou` ou nulo quando não há limite. As NFS-e que a empresa emitiu fora do Arquivix Notas, importadas do portal nacional, também contam: `origem` (`todas`, `arquivix` ou `externa`) filtra `faturado_ano`, `por_mes` e os tops; `faturado_por_origem` traz sempre os dois totais, e os campos do limite somam sempre as duas origens.
+
+```php
+$externas = $arquivix->companies->revenueSummary($empresaId, 2026, 'externa')->data;
+// $externas['faturado_por_origem']['arquivix'], $externas['faturado_por_origem']['externa']
+```
 
 ## NF-e, NFC-e e CT-e (homologação)
 
@@ -70,4 +75,33 @@ $arquivix->invoices->markPaid($notaId); // paidAt; unmarkPaid undoes it
 
 ```php
 $arquivix->emailPreferences->update(false);
+```
+
+## Lembrete de cobrança
+
+Desligado por padrão. Ligado, o tomador de cada NFS-e emitida dali em diante recebe no máximo 2 e-mails com o QR Code do Pix, o copia e cola e o link da nota, `daysAfterIssue` dias depois da emissão (1 a 30, padrão 3), enquanto a nota estiver autorizada e não marcada como paga e a empresa tiver chave Pix. O tomador pode parar pelo link do e-mail. `replyTo` nulo manda as respostas para o dono da conta.
+
+```php
+$lembrete = $arquivix->companies->setPaymentReminder($empresaId, ['enabled' => true, 'daysAfterIssue' => 3])->data;
+// $lembrete['maxReminders'] === 2; erros PAYMENT_REMINDER_DAYS_INVALID, PAYMENT_REMINDER_REPLY_TO_INVALID
+```
+
+## NFS-e emitidas fora (somente leitura)
+
+NFS-e que a empresa emitiu fora do Arquivix Notas (`direction: issued`) ou recebeu como tomadora (`received`), importadas do portal nacional. Não se cancelam nem se substituem aqui: `invoices->cancel` ou `substitute` com o id delas responde `409 EXTERNAL_INVOICE_READ_ONLY`. `invoices->overview($periodo, 'all')` também as mostra, como linhas curtas de leitura com `source: "external"`.
+
+```php
+foreach ($arquivix->externalInvoices->iterate(['company_id' => $empresaId, 'direction' => 'issued', 'year' => 2026]) as $nota) {
+    echo $nota['nfseNumber'], ' ', $nota['amount'], PHP_EOL;
+}
+```
+
+## Notificações push (apps)
+
+`devices` e `notificationPreferences` pertencem a uma pessoa logada (sessão ou token OAuth do app): chamados com chave de API, respondem `403 USER_REQUIRED`.
+
+```php
+$aparelho = $arquivix->devices->register($tokenFcm, 'android')->data; // o token nunca volta na resposta
+$arquivix->notificationPreferences->update(['invoiceViewed' => false]);
+$arquivix->devices->delete($aparelho['id']);
 ```

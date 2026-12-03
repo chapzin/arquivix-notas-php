@@ -270,7 +270,12 @@ $summary = $arquivix->companies->revenueSummary($companyId, 2026)->data;
 // $summary['excesso'] ('ate_20' | 'acima_20' | null), $summary['excesso_efeito'], $summary['aviso_ano_anterior'] (MEI above the limit; all three null outside the MEI)
 ```
 
-Sums the authorized NFS-e of the year by competence date. Without a year, the current one.
+Sums the authorized NFS-e of the year by competence date. Without a year, the current one. NFS-e the company issued outside Arquivix Notas, imported from the national portal, count too: `origem` (`todas`, `arquivix` or `externa`) filters `faturado_ano`, `por_mes` and the tops, `faturado_por_origem` always brings both totals, and the limit fields always add both origins.
+
+```php
+$external = $arquivix->companies->revenueSummary($companyId, 2026, 'externa')->data;
+// $external['faturado_por_origem']['arquivix'], $external['faturado_por_origem']['externa']
+```
 
 ### NF-e, NFC-e and CT-e (homologação)
 
@@ -306,6 +311,35 @@ $arquivix->invoices->markPaid($invoiceId); // paidAt; unmarkPaid undoes it
 
 ```php
 $arquivix->emailPreferences->update(false);
+```
+
+### Payment reminder
+
+Off by default. When on, the customer of each NFS-e issued from then on gets at most 2 e-mails with the Pix QR Code, the copia e cola and the link of the note, `daysAfterIssue` days after the issue (1 to 30, default 3), while the note is authorized and not marked paid and the company has a Pix key. The customer can stop them from the link in the e-mail. `replyTo` null sends the replies to the account owner.
+
+```php
+$reminder = $arquivix->companies->setPaymentReminder($companyId, ['enabled' => true, 'daysAfterIssue' => 3])->data;
+// $reminder['maxReminders'] === 2; errors PAYMENT_REMINDER_DAYS_INVALID, PAYMENT_REMINDER_REPLY_TO_INVALID
+```
+
+### NFS-e issued elsewhere (read only)
+
+NFS-e the company issued outside Arquivix Notas (`direction: issued`) or received as taker (`received`), imported from the national portal. They cannot be cancelled or replaced here: `invoices->cancel` or `substitute` with their id answers `409 EXTERNAL_INVOICE_READ_ONLY`. `invoices->overview($period, 'all')` also shows them, as short read only lines with `source: "external"`.
+
+```php
+foreach ($arquivix->externalInvoices->iterate(['company_id' => $companyId, 'direction' => 'issued', 'year' => 2026]) as $note) {
+    echo $note['nfseNumber'], ' ', $note['amount'], PHP_EOL;
+}
+```
+
+### Push notices (apps)
+
+`devices` and `notificationPreferences` belong to a signed-in person (session or OAuth token of the app): called with an API key they answer `403 USER_REQUIRED`.
+
+```php
+$device = $arquivix->devices->register($fcmToken, 'android')->data; // the token is never answered back
+$arquivix->notificationPreferences->update(['invoiceViewed' => false]);
+$arquivix->devices->delete($device['id']);
 ```
 
 ## Errors
@@ -353,7 +387,7 @@ Every method returns `ArquivixNotas\Result`.
 
 | Resource | Methods |
 | --- | --- |
-| `companies` | `create`, `get`, `update`, `remove`, `list`, `iterate`, `revenueSummary`, `getNfeSettings`, `updateNfeSettings`, `getPixKey`, `setPixKey`, `deletePixKey` |
+| `companies` | `create`, `get`, `update`, `remove`, `list`, `iterate`, `revenueSummary`, `getNfeSettings`, `updateNfeSettings`, `getPixKey`, `setPixKey`, `deletePixKey`, `getPaymentReminder`, `setPaymentReminder` |
 | `certificates` | `upload`, `list`, `remove`, `procurador` |
 | `fiscalProfiles` | `list`, `upsert`, `approve` |
 | `serviceTaxProfiles` | `list`, `create`, `update`, `remove`, `approve` |
@@ -367,6 +401,9 @@ Every method returns `ArquivixNotas\Result`.
 | `cte` | `readiness`, `create`, `list`, `iterate`, `get`, `resubmit`, `cancel`, `correct`, `discard`, `sync`, `listEvents`, `eventXml`, `pdf`, `xml` |
 | `serviceCodes` | `suggest` |
 | `emailPreferences` | `get`, `update` |
+| `externalInvoices` | `list`, `iterate`, `get` |
+| `devices` | `register`, `delete` |
+| `notificationPreferences` | `get`, `update` |
 | `schedules` | `list`, `iterate`, `get`, `update`, `pause`, `resume`, `cancel`, `listRuns` |
 | `imports` | `start`, `list`, `get`, `emit`, `listRows`, `iterateRows`, `updateRow`, `discard`, `downloadTemplate`, `downloadErrors` |
 | `integrations` | `listProviders` |
@@ -419,7 +456,7 @@ The live contract test runs only when `ARQUIVIX_API_KEY` and `ARQUIVIX_BASE_URL`
 Packagist reads the git tags, so a release is a tag:
 
 1. Bump `ArquivixNotas\Version::VERSION` and add the entry in `CHANGELOG.md`.
-2. `git tag v0.5.0 && git push origin v0.5.0`.
+2. `git tag v0.6.0 && git push origin v0.6.0`.
 3. The `Release` workflow checks that the tag matches `Version::VERSION`, runs PHPStan and the tests, and creates the GitHub release with generated notes (it uses the built-in `GITHUB_TOKEN`; no secret is needed).
 
 One-time setup for Packagist (the repository owner): submit the repository at <https://packagist.org/packages/submit> (package `chapzin/arquivix-notas`), then in the repository's Settings > Webhooks add the Packagist webhook (or install the Packagist GitHub app) so every push and tag updates the package by itself. `API_TOKEN` and the webhook secret live on Packagist and GitHub, not in the workflow.

@@ -226,12 +226,15 @@ final class Invoices
      * GET /v1/invoices/overview — counters, daily activity and the latest invoices.
      *
      * @param string|null $period `7d` (default) or `30d`.
+     * @param string|null $source `arquivix` (default): only the notes issued here; `all`: also the NFS-e the
+     *        company issued elsewhere, imported from the national portal; `external`: only those.
      *
-     * @return Result<mixed> `InvoiceOverview`.
+     * @return Result<mixed> `InvoiceOverview` (with `source`); an external note in `recentInvoices` is a short
+     *         read only line with `source: "external"`.
      */
-    public function overview(?string $period = null): Result
+    public function overview(?string $period = null, ?string $source = null): Result
     {
-        return $this->http->request('GET', '/invoices/overview', query: ['period' => $period]);
+        return $this->http->request('GET', '/invoices/overview', query: ['period' => $period, 'source' => $source]);
     }
 
     /**

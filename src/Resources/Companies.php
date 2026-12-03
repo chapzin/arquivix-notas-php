@@ -94,11 +94,47 @@ final class Companies
      *         `por_mes` (12 months), `limite_vigente`, `limite_regra`, `percentual_usado`, `projecao_ano`,
      *         `faixa` (`ok`, `atencao`, `passou` or null), `excesso` (`ate_20`, `acima_20` or null),
      *         `excesso_efeito` and `aviso_ano_anterior` (Portuguese text or null; all three null outside
-     *         the MEI), `top_clientes`, `top_servicos`.
+     *         the MEI), `top_clientes`, `top_servicos`, `origem` (the one asked) and `faturado_por_origem`
+     *         (`arquivix`, `externa`: year total of each origin, whatever `origem` is).
+     *
+     * @param string|null $origem `todas` (default), `arquivix` (NFS-e issued here) or `externa` (issued
+     *        elsewhere, imported from the national portal). It filters `faturado_ano`, `por_mes` and the
+     *        tops; the limit fields always add both origins.
      */
-    public function revenueSummary(string $id, ?int $year = null): Result
+    public function revenueSummary(string $id, ?int $year = null, ?string $origem = null): Result
     {
-        return $this->http->request('GET', '/companies/' . rawurlencode($id) . '/revenue-summary', query: ['year' => $year]);
+        return $this->http->request(
+            'GET',
+            '/companies/' . rawurlencode($id) . '/revenue-summary',
+            query: ['year' => $year, 'origem' => $origem],
+        );
+    }
+
+    /**
+     * GET /v1/companies/{id}/payment-reminder — the payment reminder the customers get by e-mail.
+     *
+     * @return Result<mixed> `PaymentReminder` (`enabled`, `daysAfterIssue`, `maxReminders` = 2, `replyTo`,
+     *         `enabledAt`, `updatedAt`).
+     */
+    public function getPaymentReminder(string $id): Result
+    {
+        return $this->http->request('GET', '/companies/' . rawurlencode($id) . '/payment-reminder');
+    }
+
+    /**
+     * PUT /v1/companies/{id}/payment-reminder — off by default. When on, the customer of each NFS-e issued
+     * from then on gets at most 2 e-mails with the Pix QR Code, the copia e cola and the link of the note,
+     * while it is authorized and not marked paid, and the company has a Pix key. Errors
+     * `422 PAYMENT_REMINDER_DAYS_INVALID` (1 to 30) and `422 PAYMENT_REMINDER_REPLY_TO_INVALID`.
+     *
+     * @param array{enabled?: bool, daysAfterIssue?: int, replyTo?: string|null} $params `replyTo` null uses
+     *        the e-mail of the account owner.
+     *
+     * @return Result<mixed> `PaymentReminder`.
+     */
+    public function setPaymentReminder(string $id, array $params): Result
+    {
+        return $this->http->request('PUT', '/companies/' . rawurlencode($id) . '/payment-reminder', json: $params);
     }
 
     /**
