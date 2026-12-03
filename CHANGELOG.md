@@ -6,6 +6,8 @@ Follows the public API contract of `spec/openapi.json` (146 operations; `info.ve
 
 ### Added
 
+- `explainedError` carries `tela` (the panel screen where the field is fixed: `nota.cliente`, `nota.servico`, `nota.data`, `empresa`, `empresa.numeracao`, `empresa.certificado` or null) and `onde_corrigir` (where to fix it, in plain Portuguese); `acao` may be `falar_com_suporte`.
+- `companies->revenueSummary()` carries `limite_base` (`producao`): the limit fields count only production notes.
 - Payment reminder: `companies->getPaymentReminder|setPaymentReminder` (`/companies/{id}/payment-reminder`, `PaymentReminder`). Errors `ERROR_PAYMENT_REMINDER_DAYS_INVALID` and `ERROR_PAYMENT_REMINDER_REPLY_TO_INVALID`.
 - NFS-e issued elsewhere, read only: `externalInvoices->list|iterate|get` (`/external-invoices`, `ExternalInvoice`). Cancelling or replacing one answers `409 ERROR_EXTERNAL_INVOICE_READ_ONLY`.
 - `invoices->overview($period, $source)` (`arquivix`, `all`, `external`); the answer brings `source`.

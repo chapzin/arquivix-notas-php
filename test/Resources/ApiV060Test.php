@@ -93,12 +93,13 @@ final class ApiV060Test extends TestCase
     public function testRevenueSummaryByOriginAndOverviewSource(): void
     {
         [$client] = MockApi::client([
-            MockApi::json(['data' => ['company_id' => 'c_1', 'year' => 2026, 'origem' => 'externa', 'faturado_ano' => 300.0, 'faturado_por_origem' => ['arquivix' => 1200.0, 'externa' => 300.0]]]),
+            MockApi::json(['data' => ['company_id' => 'c_1', 'year' => 2026, 'origem' => 'externa', 'limite_base' => 'producao', 'faturado_ano' => 300.0, 'faturado_por_origem' => ['arquivix' => 1200.0, 'externa' => 300.0]]]),
             MockApi::json(['data' => ['period' => '7d', 'source' => 'all', 'recentInvoices' => [['id' => 'x_1', 'type' => 'nfse', 'source' => 'external', 'readOnly' => true]]]]),
         ]);
 
         $summary = $client->companies->revenueSummary('c_1', 2026, 'externa');
         self::assertEquals(['arquivix' => 1200, 'externa' => 300], $summary->data['faturado_por_origem']);
+        self::assertSame('producao', $summary->data['limite_base']);
         $overview = $client->invoices->overview(null, 'all');
         self::assertSame('external', $overview->data['recentInvoices'][0]['source']);
     }

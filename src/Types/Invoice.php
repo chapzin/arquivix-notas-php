@@ -84,8 +84,11 @@ final readonly class Invoice
         /** When the issuer marked the note paid by hand (ISO), or null. There is no automatic Pix reconciliation. */
         public ?string $paidAt = null,
         /**
-         * The last error in plain Portuguese (NFS-e), or null: `codigo`, `mensagem_leiga`, `campo`, `acao`,
-         * `reconhecido`, `mensagem_original`.
+         * The last error in plain Portuguese (NFS-e), or null: `codigo`, `mensagem_leiga`, `campo`, `tela`
+         * (panel screen where the field is fixed: `nota.cliente`, `nota.servico`, `nota.data`, `empresa`,
+         * `empresa.numeracao`, `empresa.certificado` or null), `onde_corrigir` (where to fix it, or null),
+         * `acao` (`corrigir_campo`, `tentar_depois`, `falar_com_contador`, `cadastrar_na_prefeitura`,
+         * `falar_com_suporte`), `reconhecido`, `mensagem_original`.
          *
          * @var array<string, mixed>|null
          */

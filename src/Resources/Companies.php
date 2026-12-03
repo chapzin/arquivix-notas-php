@@ -94,8 +94,9 @@ final class Companies
      *         `por_mes` (12 months), `limite_vigente`, `limite_regra`, `percentual_usado`, `projecao_ano`,
      *         `faixa` (`ok`, `atencao`, `passou` or null), `excesso` (`ate_20`, `acima_20` or null),
      *         `excesso_efeito` and `aviso_ano_anterior` (Portuguese text or null; all three null outside
-     *         the MEI), `top_clientes`, `top_servicos`, `origem` (the one asked) and `faturado_por_origem`
-     *         (`arquivix`, `externa`: year total of each origin, whatever `origem` is).
+     *         the MEI), `top_clientes`, `top_servicos`, `origem` (the one asked), `faturado_por_origem`
+     *         (`arquivix`, `externa`: year total of each origin, whatever `origem` is) and `limite_base`
+     *         (`producao`: the limit fields count only production notes).
      *
      * @param string|null $origem `todas` (default), `arquivix` (NFS-e issued here) or `externa` (issued
      *        elsewhere, imported from the national portal). It filters `faturado_ano`, `por_mes` and the

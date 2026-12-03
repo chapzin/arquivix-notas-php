@@ -61,12 +61,14 @@ final class ApiV050Test extends TestCase
     {
         $invoice = Invoice::fromArray([
             'viewedAt' => '2026-12-01T09:00:00Z', 'paidAt' => null,
-            'explainedError' => ['codigo' => 'E0206', 'mensagem_leiga' => 'CPF inválido', 'campo' => 'tomador.cpf', 'acao' => 'corrigir_campo', 'reconhecido' => true, 'mensagem_original' => null],
+            'explainedError' => ['codigo' => 'E0206', 'mensagem_leiga' => 'CPF inválido', 'campo' => 'tomador.cpf', 'tela' => 'nota.cliente', 'onde_corrigir' => 'No formulário da nota, em Cliente', 'acao' => 'corrigir_campo', 'reconhecido' => true, 'mensagem_original' => null],
         ]);
 
         self::assertSame('2026-12-01T09:00:00Z', $invoice->viewedAt);
         self::assertNull($invoice->paidAt);
         self::assertSame('corrigir_campo', $invoice->explainedError['acao'] ?? null);
+        self::assertSame('nota.cliente', $invoice->explainedError['tela'] ?? null);
+        self::assertSame('No formulário da nota, em Cliente', $invoice->explainedError['onde_corrigir'] ?? null);
     }
 
     public function testEmailPreferencesUpdate(): void
