@@ -126,4 +126,26 @@ final class ApiV050Test extends TestCase
         self::assertNull($result->data['excesso_efeito']);
         self::assertNull($result->data['aviso_ano_anterior']);
     }
+
+    public function testRevenueSummaryOfAMeiCarriesTheNextDas(): void
+    {
+        $das = ['vencimento' => '2026-12-21', 'competencia' => '2026-11', 'adiado_por' => 'domingo'];
+        [$client] = MockApi::client([MockApi::json(['data' => self::revenueSummary(['proximo_das' => $das])])]);
+
+        $result = $client->companies->revenueSummary('c_1');
+
+        self::assertNull($result->error);
+        self::assertSame($das, $result->data['proximo_das']);
+    }
+
+    public function testRevenueSummaryOutsideTheMeiHasNoNextDas(): void
+    {
+        [$client] = MockApi::client([MockApi::json(['data' => self::revenueSummary([
+            'regime' => 'Lucro Presumido', 'proximo_das' => null,
+        ])])]);
+
+        $result = $client->companies->revenueSummary('c_1');
+
+        self::assertNull($result->data['proximo_das']);
+    }
 }

@@ -96,7 +96,9 @@ final class Companies
      *         `excesso_efeito` and `aviso_ano_anterior` (Portuguese text or null; all three null outside
      *         the MEI), `top_clientes`, `top_servicos`, `origem` (the one asked), `faturado_por_origem`
      *         (`arquivix`, `externa`: year total of each origin, whatever `origem` is) and `limite_base`
-     *         (`producao`: the limit fields count only production notes).
+     *         (`producao`: the limit fields count only production notes), and `proximo_das` (MEI only:
+     *         `vencimento` YYYY-MM-DD, `competencia` YYYY-MM and `adiado_por` `sábado`, `domingo`,
+     *         `feriado nacional` or null; null outside the MEI).
      *
      * @param string|null $origem `todas` (default), `arquivix` (NFS-e issued here) or `externa` (issued
      *        elsewhere, imported from the national portal). It filters `faturado_ano`, `por_mes` and the
