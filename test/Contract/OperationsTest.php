@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Contract coverage: `spec/openapi.json` (contract 0.7.0) is the source of truth.
+ * Contract coverage: `spec/openapi.json` (contract 0.8.0) is the source of truth.
  *
  * Every operationId of the contract must have an entry in {@see operations()} (and no entry may
  * be missing from the contract), and every entry is called against a mocked HTTP layer to check
@@ -132,6 +132,9 @@ final class OperationsTest extends TestCase
             'integrationConnections_updateCredentials' => [fn (Client $c) => $c->integrationConnections->updateCredentials('N1', ['k' => 'v2']), ['N1'], [], ['credentials' => ['k' => 'v2']]],
             'integrationConnections_validate' => [fn (Client $c) => $c->integrationConnections->validate('N1'), ['N1'], [], null],
             'integrationOperations_completeCustomer' => [fn (Client $c) => $c->integrationOperations->completeCustomer('O1', ['taxId' => '52998224725']), ['O1'], [], ['taxId' => '52998224725']],
+            'integrationConnections_update' => [fn (Client $c) => $c->integrationConnections->update('N1', false), ['N1'], [], ['issueOnPayment' => false]],
+            'integrationOperations_matchPayment' => [fn (Client $c) => $c->integrationOperations->matchPayment('O1', 'I1'), ['O1'], [], ['invoiceId' => 'I1']],
+            'integrationPayments_listUnmatched' => [fn (Client $c) => $c->integrationPayments->listUnmatched('test', 5), [], ['environment' => 'test', 'limit' => '5'], null],
             'integrationOperations_retry' => [fn (Client $c) => $c->integrationOperations->retry('O1'), ['O1'], [], null],
             'integrations_listProviders' => [fn (Client $c) => $c->integrations->listProviders(), [], [], null],
             'invoicePackage_download' => [fn (Client $c) => $c->invoicePackage->download('C1', '2026-10', 'xml,pdf'), ['C1'], ['month' => '2026-10', 'include' => 'xml,pdf'], null],
@@ -246,12 +249,12 @@ final class OperationsTest extends TestCase
         return $out;
     }
 
-    public function testContractIsVersion070With147Operations(): void
+    public function testContractIsVersion080With150Operations(): void
     {
         $spec = self::spec();
 
-        self::assertSame('0.7.0', $spec['info']['version']);
-        self::assertCount(147, self::contractOperations());
+        self::assertSame('0.8.0', $spec['info']['version']);
+        self::assertCount(150, self::contractOperations());
     }
 
     public function testEveryContractOperationIsImplementedAndNothingElseIsMapped(): void

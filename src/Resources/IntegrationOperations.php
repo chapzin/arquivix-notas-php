@@ -29,7 +29,19 @@ final class IntegrationOperations
     }
 
     /**
-     * POST /v1/integrations/operations/{id}/retry — try to issue the invoice again.
+     * POST /v1/integrations/operations/{id}/match — say which invoice an `ambiguous` or `unmatched`
+     * payment is for and mark it as paid. 409 `ERROR_PAYMENT_NOT_PENDING`, `ERROR_PAYMENT_INVOICE_INVALID`
+     * or `ERROR_PAYMENT_INVOICE_ALREADY_PAID`.
+     *
+     * @return Result<mixed> `IntegrationOperation` (`paymentMatch` `matched`, `paidInvoiceId`).
+     */
+    public function matchPayment(string $id, string $invoiceId): Result
+    {
+        return $this->http->request('POST', self::path($id) . '/match', json: ['invoiceId' => $invoiceId]);
+    }
+
+    /**
+     * POST /v1/integrations/operations/{id}/retry — try to issue the invoice again (a payment looks again for its invoice).
      *
      * @return Result<mixed> `IntegrationOperationRetry`: `{state, operationId, lastError}`.
      */

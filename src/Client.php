@@ -19,6 +19,7 @@ use ArquivixNotas\Resources\Health;
 use ArquivixNotas\Resources\Imports;
 use ArquivixNotas\Resources\IntegrationConnections;
 use ArquivixNotas\Resources\IntegrationOperations;
+use ArquivixNotas\Resources\IntegrationPayments;
 use ArquivixNotas\Resources\Integrations;
 use ArquivixNotas\Resources\InvoicePackage;
 use ArquivixNotas\Resources\Invoices;
@@ -71,6 +72,7 @@ final class Client
     public readonly Imports $imports;
     public readonly IntegrationConnections $integrationConnections;
     public readonly IntegrationOperations $integrationOperations;
+    public readonly IntegrationPayments $integrationPayments;
     public readonly Integrations $integrations;
     public readonly InvoicePackage $invoicePackage;
     public readonly Invoices $invoices;
@@ -139,6 +141,7 @@ final class Client
         $this->imports = new Imports($this->transport);
         $this->integrationConnections = new IntegrationConnections($this->transport);
         $this->integrationOperations = new IntegrationOperations($this->transport);
+        $this->integrationPayments = new IntegrationPayments($this->transport);
         $this->integrations = new Integrations($this->transport);
         $this->invoicePackage = new InvoicePackage($this->transport);
         $this->invoices = new Invoices($this->transport);

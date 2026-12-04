@@ -30,7 +30,7 @@ final class IntegrationConnections
     /**
      * POST /v1/integrations/connections — the answer carries `secrets` exactly once.
      *
-     * @param array{provider: string, companyId: string, credentials: array<string, mixed>, environment?: string, activeFrom?: string} $params
+     * @param array{provider: string, companyId: string, credentials: array<string, mixed>, environment?: string, activeFrom?: string, issueOnPayment?: bool} $params
      *
      * @return Result<mixed> `IntegrationConnectionCreated`: the connection plus `secrets`.
      */
@@ -47,6 +47,18 @@ final class IntegrationConnections
     public function get(string $id): Result
     {
         return $this->http->request('GET', self::path($id));
+    }
+
+    /**
+     * PATCH /v1/integrations/connections/{id} — what a paid sale does. `false` marks as paid the invoice
+     * already issued (never issues); `true` issues an invoice per paid sale, and in live answers 409
+     * `ERROR_INTEGRATION_ISSUE_ON_PAYMENT_LOCKED` (coming soon).
+     *
+     * @return Result<mixed> `IntegrationConnection` (with `issueOnPayment` and `credentialHints`).
+     */
+    public function update(string $id, bool $issueOnPayment): Result
+    {
+        return $this->http->request('PATCH', self::path($id), json: ['issueOnPayment' => $issueOnPayment]);
     }
 
     /**

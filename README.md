@@ -10,7 +10,7 @@
 
 Status: NFS-e is in production. NF-e, NFC-e and CT-e work in homologação (test) only for now; production comes soon. Regimes: MEI and Simples Nacional. Pix: each note carries a static Pix with the company key; there is no automatic reconciliation and a note is marked paid by hand. Em português: [README.pt-BR.md](README.pt-BR.md).
 
-Full API reference: <https://notas.arquivix.com/en/docs>. The machine-readable contract (OpenAPI 0.7.0, 147 operations) is at <https://notas.arquivix.com/openapi.json>; a copy is kept in `spec/openapi.json` and a test checks that every operation has an SDK method. What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+Full API reference: <https://notas.arquivix.com/en/docs>. The machine-readable contract (OpenAPI 0.8.0, 150 operations) is at <https://notas.arquivix.com/openapi.json>; a copy is kept in `spec/openapi.json` and a test checks that every operation has an SDK method. What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
@@ -341,6 +341,19 @@ foreach ($arquivix->externalInvoices->iterate(['company_id' => $companyId, 'dire
 }
 ```
 
+### Payment marks the invoice as paid
+
+A payment platform connection chooses what a paid sale does with `issueOnPayment`: `false` (the default for a new connection) marks as paid the authorized NFS-e already issued, found by the reference the platform sends or by the customer CPF/CNPJ and amount, and never issues; `true` issues an invoice per paid sale. Issuing on payment works in Test only for now; in Production it is coming soon (`409 ERROR_INTEGRATION_ISSUE_ON_PAYMENT_LOCKED`). A refund or dispute undoes the mark. `credentialHints` shows the last 4 characters of each secret you gave; a secret is never returned whole. Payments that marked no invoice (`paymentMatch` `ambiguous`, with `candidates`, or `unmatched`) wait for you to say which invoice they are for:
+
+```php
+$connection = $client->integrationConnections->update($connectionId, false)->data;
+// $connection['credentialHints']; create() also takes 'issueOnPayment'
+$unmatched = $client->integrationPayments->listUnmatched('test')->data;
+$operation = $client->integrationOperations->matchPayment($unmatched[0]['id'], $unmatched[0]['candidates'][0]['invoiceId']);
+// paymentMatch 'matched', paidInvoiceId; 409 ERROR_PAYMENT_NOT_PENDING,
+// ERROR_PAYMENT_INVOICE_INVALID, ERROR_PAYMENT_INVOICE_ALREADY_PAID
+```
+
 ### Push notices (apps)
 
 `devices` and `notificationPreferences` belong to a signed-in person (session or OAuth token of the app): called with an API key they answer `403 ERROR_USER_REQUIRED`.
@@ -416,8 +429,9 @@ Every method returns `ArquivixNotas\Result`.
 | `schedules` | `list`, `iterate`, `get`, `update`, `pause`, `resume`, `cancel`, `listRuns` |
 | `imports` | `start`, `list`, `get`, `emit`, `listRows`, `iterateRows`, `updateRow`, `discard`, `downloadTemplate`, `downloadErrors` |
 | `integrations` | `listProviders` |
-| `integrationConnections` | `list`, `create`, `get`, `validate`, `updateCredentials`, `activate`, `pause`, `disconnect`, `listRules`, `replaceRules`, `listEvents`, `listOperations` |
-| `integrationOperations` | `listPending`, `get`, `ignore`, `resolve`, `completeCustomer`, `retry` |
+| `integrationConnections` | `list`, `create`, `get`, `update`, `validate`, `updateCredentials`, `activate`, `pause`, `disconnect`, `listRules`, `replaceRules`, `listEvents`, `listOperations` |
+| `integrationOperations` | `listPending`, `get`, `ignore`, `resolve`, `completeCustomer`, `retry`, `matchPayment` |
+| `integrationPayments` | `listUnmatched` |
 | `fiscalPortal` | `status` |
 | `webhooks` | `list`, `iterate`, `create`, `remove`, `test` |
 | `webhooks->deliveries` | `list`, `iterate`, `stats`, `retry` |
@@ -465,7 +479,7 @@ The live contract test runs only when `ARQUIVIX_API_KEY` and `ARQUIVIX_BASE_URL`
 Packagist reads the git tags, so a release is a tag:
 
 1. Bump `ArquivixNotas\Version::VERSION` and add the entry in `CHANGELOG.md`.
-2. `git tag v0.7.0 && git push origin v0.7.0`.
+2. `git tag v0.8.0 && git push origin v0.8.0`.
 3. The `Release` workflow checks that the tag matches `Version::VERSION`, runs PHPStan and the tests, and creates the GitHub release with generated notes (it uses the built-in `GITHUB_TOKEN`; no secret is needed).
 
 One-time setup for Packagist (the repository owner): submit the repository at <https://packagist.org/packages/submit> (package `chapzin/arquivix-notas`), then in the repository's Settings > Webhooks add the Packagist webhook (or install the Packagist GitHub app) so every push and tag updates the package by itself. `API_TOKEN` and the webhook secret live on Packagist and GitHub, not in the workflow.
