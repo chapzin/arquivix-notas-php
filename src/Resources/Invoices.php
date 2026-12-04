@@ -105,6 +105,7 @@ final class Invoices
      *     customerTaxId?: string,
      *     type?: string,
      *     origin?: string,
+     *     payment?: 'receivable'|'viewed'|'paid',
      *     limit?: int,
      *     cursor?: string
      * } $params
@@ -328,14 +329,35 @@ final class Invoices
     }
 
     /**
-     * GET /v1/invoices/{id}/pix — static Pix of the net amount of an authorized note (key of the
-     * company, no reconciliation).
+     * GET /v1/invoices/{id}/pix — static Pix of an authorized note (key of the company, no
+     * reconciliation), of what the customer pays according to the authorized NFS-e.
      *
-     * @return Result<mixed> `InvoicePix`: `invoiceId`, `copiaECola` and `amount` (null when there is nothing to pay).
+     * @return Result<mixed> `InvoicePix`: `invoiceId`, `copiaECola` and `amount` (null when there is
+     *         nothing to pay) and `unavailable` (`{code, message}` when the amount is in doubt and the
+     *         note goes without a Pix, else null).
      */
     public function pix(string $id): Result
     {
         return $this->http->request('GET', '/invoices/' . rawurlencode($id) . '/pix');
+    }
+
+    /**
+     * PUT /v1/invoices/{id}/payment-terms — due date and payment reminder of one NFS-e.
+     *
+     * @param string|null $dueDate YYYY-MM-DD (from the issue up to a year ahead), or null to remove it.
+     * @param bool|null $reminder true sends the reminder even with the company one off, false never
+     *        sends it, null follows the company setting.
+     *
+     * @return Result<mixed> the invoice. Errors: 409 `ERROR_INVOICE_NOT_PAYABLE`, 422
+     *         `ERROR_PAYMENT_DUE_DATE_INVALID`.
+     */
+    public function setPaymentTerms(string $id, ?string $dueDate, ?bool $reminder): Result
+    {
+        return $this->http->request(
+            'PUT',
+            '/invoices/' . rawurlencode($id) . '/payment-terms',
+            json: ['dueDate' => $dueDate, 'reminder' => $reminder],
+        );
     }
 
     /**

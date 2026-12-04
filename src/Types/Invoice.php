@@ -83,6 +83,10 @@ final readonly class Invoice
         public ?string $viewedAt = null,
         /** When the issuer marked the note paid by hand (ISO), or null. There is no automatic Pix reconciliation. */
         public ?string $paidAt = null,
+        /** When the customer should pay (YYYY-MM-DD), set with `invoices->setPaymentTerms()`, or null. */
+        public ?string $paymentDueDate = null,
+        /** The payment reminder of this note: true or false overrides the company setting, null follows it. */
+        public ?bool $paymentReminder = null,
         /**
          * The last error in plain Portuguese (NFS-e), or null: `codigo`, `mensagem_leiga`, `campo`, `tela`
          * (panel screen where the field is fixed: `nota.cliente`, `nota.servico`, `nota.data`, `empresa`,
@@ -149,6 +153,8 @@ final readonly class Invoice
             self::wireStr($data, 'portalFlag'),
             self::wireStr($data, 'viewedAt'),
             self::wireStr($data, 'paidAt'),
+            self::wireStr($data, 'paymentDueDate'),
+            self::wireBool($data, 'paymentReminder'),
             self::wireArr($data, 'explainedError'),
         );
     }

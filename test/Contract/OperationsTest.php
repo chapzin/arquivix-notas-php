@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Contract coverage: `spec/openapi.json` (contract 0.6.0) is the source of truth.
+ * Contract coverage: `spec/openapi.json` (contract 0.7.0) is the source of truth.
  *
  * Every operationId of the contract must have an entry in {@see operations()} (and no entry may
  * be missing from the contract), and every entry is called against a mocked HTTP layer to check
@@ -184,6 +184,7 @@ final class OperationsTest extends TestCase
             'invoices_getPix' => [fn (Client $c) => $c->invoices->pix('I1'), ['I1'], [], null],
             'invoices_markPaid' => [fn (Client $c) => $c->invoices->markPaid('I1'), ['I1'], [], null],
             'invoices_unmarkPaid' => [fn (Client $c) => $c->invoices->unmarkPaid('I1'), ['I1'], [], null],
+            'invoices_setPaymentTerms' => [fn (Client $c) => $c->invoices->setPaymentTerms('I1', '2026-12-20', null), ['I1'], [], ['dueDate' => '2026-12-20', 'reminder' => null]],
             'serviceCodes_suggest' => [fn (Client $c) => $c->serviceCodes->suggest('sites', 'C1'), [], ['q' => 'sites', 'company_id' => 'C1'], null],
             'companies_revenueSummary' => [fn (Client $c) => $c->companies->revenueSummary('C1', 2026, 'externa'), ['C1'], ['year' => '2026', 'origem' => 'externa'], null],
             'companies_getPaymentReminder' => [fn (Client $c) => $c->companies->getPaymentReminder('C1'), ['C1'], [], null],
@@ -245,12 +246,12 @@ final class OperationsTest extends TestCase
         return $out;
     }
 
-    public function testContractIsVersion060With146Operations(): void
+    public function testContractIsVersion070With147Operations(): void
     {
         $spec = self::spec();
 
-        self::assertSame('0.6.0', $spec['info']['version']);
-        self::assertCount(146, self::contractOperations());
+        self::assertSame('0.7.0', $spec['info']['version']);
+        self::assertCount(147, self::contractOperations());
     }
 
     public function testEveryContractOperationIsImplementedAndNothingElseIsMapped(): void
