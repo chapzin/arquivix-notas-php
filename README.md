@@ -10,7 +10,7 @@
 
 Status: NFS-e is in production. NF-e, NFC-e and CT-e work in homologação (test) only for now; production comes soon. Regimes: MEI and Simples Nacional. Pix: each note carries a static Pix with the company key; there is no automatic reconciliation and a note is marked paid by hand. Em português: [README.pt-BR.md](README.pt-BR.md).
 
-Full API reference: <https://notas.arquivix.com/en/docs>. The machine-readable contract (OpenAPI 0.6.0, 146 operations) is at <https://notas.arquivix.com/openapi.json>; a copy is kept in `spec/openapi.json` and a test checks that every operation has an SDK method. What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+Full API reference: <https://notas.arquivix.com/en/docs>. The machine-readable contract (OpenAPI 0.7.0, 147 operations) is at <https://notas.arquivix.com/openapi.json>; a copy is kept in `spec/openapi.json` and a test checks that every operation has an SDK method. What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
@@ -308,6 +308,14 @@ $pix = $arquivix->invoices->pix($invoiceId)->data; // $pix['copiaECola'], $pix['
 $arquivix->invoices->markPaid($invoiceId); // paidAt; unmarkPaid undoes it
 ```
 
+When the amount the customer pays is in doubt, the note goes without a Pix and `unavailable` says why (`code`, `message`). Each NFS-e may carry a due date and its own reminder (a null reminder follows the company setting; a null due date removes it), and the list filters what is still to receive (`payment`: `receivable`, `viewed`, `paid`; the overview counts `receivable`).
+
+```php
+$invoice = $arquivix->invoices->setPaymentTerms($invoiceId, '2026-12-20', true)->data;
+// errors 409 ERROR_INVOICE_NOT_PAYABLE, 422 ERROR_PAYMENT_DUE_DATE_INVALID
+$page = $arquivix->invoices->list(['payment' => 'receivable'])->data; // also viewed and paid
+```
+
 ### E-mail preferences
 
 ```php
@@ -398,7 +406,7 @@ Every method returns `ArquivixNotas\Result`.
 | `serviceFavorites` | `list`, `create`, `remove` |
 | `customers` | `search`, `iterate`, `get`, `update`, `remove` |
 | `cnpj` | `lookup` |
-| `invoices` | `create`, `createBatch`, `calculate`, `get`, `list`, `iterate`, `events`, `pdf`, `xml`, `downloadUrl`, `sendEmail`, `cancel`, `substitute`, `overview`, `review`, `validate`, `getByExternalId`, `resubmit`, `correct`, `discard`, `sync`, `eventXml`, `numbering`, `numberGaps`, `createInutilization`, `listInutilizations`, `inutilizationXml`, `pix`, `markPaid`, `unmarkPaid` |
+| `invoices` | `create`, `createBatch`, `calculate`, `get`, `list`, `iterate`, `events`, `pdf`, `xml`, `downloadUrl`, `sendEmail`, `cancel`, `substitute`, `overview`, `review`, `validate`, `getByExternalId`, `resubmit`, `correct`, `discard`, `sync`, `eventXml`, `numbering`, `numberGaps`, `createInutilization`, `listInutilizations`, `inutilizationXml`, `pix`, `setPaymentTerms`, `markPaid`, `unmarkPaid` |
 | `cte` | `readiness`, `create`, `list`, `iterate`, `get`, `resubmit`, `cancel`, `correct`, `discard`, `sync`, `listEvents`, `eventXml`, `pdf`, `xml` |
 | `serviceCodes` | `suggest` |
 | `emailPreferences` | `get`, `update` |
@@ -457,7 +465,7 @@ The live contract test runs only when `ARQUIVIX_API_KEY` and `ARQUIVIX_BASE_URL`
 Packagist reads the git tags, so a release is a tag:
 
 1. Bump `ArquivixNotas\Version::VERSION` and add the entry in `CHANGELOG.md`.
-2. `git tag v0.6.0 && git push origin v0.6.0`.
+2. `git tag v0.7.0 && git push origin v0.7.0`.
 3. The `Release` workflow checks that the tag matches `Version::VERSION`, runs PHPStan and the tests, and creates the GitHub release with generated notes (it uses the built-in `GITHUB_TOKEN`; no secret is needed).
 
 One-time setup for Packagist (the repository owner): submit the repository at <https://packagist.org/packages/submit> (package `chapzin/arquivix-notas`), then in the repository's Settings > Webhooks add the Packagist webhook (or install the Packagist GitHub app) so every push and tag updates the package by itself. `API_TOKEN` and the webhook secret live on Packagist and GitHub, not in the workflow.
