@@ -68,4 +68,64 @@ final class WebhooksVerifyTest extends TestCase
         self::assertNotContains('webhook.test', Webhooks::WEBHOOK_EVENTS);
         self::assertContains('nfse.invoice.authorized', Webhooks::WEBHOOK_EVENTS);
     }
+
+    private const V1_SECRET = 'whsec_test_123';
+    private const V1_TIMESTAMP = '1797528000';
+    private const V1_BODY = '{"id":"evt_1","type":"nfse.invoice.authorized"}';
+    private const V1_SIGNATURE = 'v1=426d10cefb4f5edfa3120727c67d6553affe160f8a5a86551f93e20c04b7f2a5';
+    private const V1_NOW = 1797528000;
+
+    private static function verifyV1(
+        string $body = self::V1_BODY,
+        ?string $timestamp = self::V1_TIMESTAMP,
+        ?string $signature = self::V1_SIGNATURE,
+        string $secret = self::V1_SECRET,
+        int $now = self::V1_NOW,
+        int $tolerance = 300,
+    ): bool {
+        return Webhooks::verifySignatureV1($body, $timestamp, $signature, $secret, $tolerance, $now);
+    }
+
+    public function testV1AcceptsTheKnownVector(): void
+    {
+        self::assertTrue(self::verifyV1());
+        self::assertTrue(self::verifyV1(timestamp: ' ' . self::V1_TIMESTAMP, signature: self::V1_SIGNATURE . "\n"));
+    }
+
+    public function testV1ToleranceInBothDirections(): void
+    {
+        self::assertTrue(self::verifyV1(now: self::V1_NOW + 300));
+        self::assertTrue(self::verifyV1(now: self::V1_NOW - 300));
+        self::assertFalse(self::verifyV1(now: self::V1_NOW + 360));
+        self::assertFalse(self::verifyV1(now: self::V1_NOW - 360));
+        self::assertTrue(self::verifyV1(now: self::V1_NOW + 360, tolerance: 600));
+    }
+
+    public function testV1RejectsTamperedBodyAndWrongSecret(): void
+    {
+        self::assertFalse(self::verifyV1(body: str_replace('evt_1', 'evt_2', self::V1_BODY)));
+        self::assertFalse(self::verifyV1(secret: 'whsec_other'));
+        self::assertFalse(self::verifyV1(secret: ''));
+    }
+
+    public function testV1RejectsMissingOrMalformedTimestamp(): void
+    {
+        self::assertFalse(self::verifyV1(timestamp: null));
+        self::assertFalse(self::verifyV1(timestamp: ''));
+        self::assertFalse(self::verifyV1(timestamp: 'abc'));
+        self::assertFalse(self::verifyV1(timestamp: '1797528000.5'));
+        self::assertFalse(self::verifyV1(timestamp: '1797528001'));
+    }
+
+    public function testV1RejectsMissingOrMalformedSignature(): void
+    {
+        $hex = substr(self::V1_SIGNATURE, 3);
+        self::assertFalse(self::verifyV1(signature: null));
+        self::assertFalse(self::verifyV1(signature: ''));
+        self::assertFalse(self::verifyV1(signature: $hex));
+        self::assertFalse(self::verifyV1(signature: 'sha256=' . $hex));
+        self::assertFalse(self::verifyV1(signature: 'v1=' . strtoupper($hex)));
+        self::assertFalse(self::verifyV1(signature: substr(self::V1_SIGNATURE, 0, -2)));
+        self::assertFalse(self::verifyV1(signature: 'v1=zzzz'));
+    }
 }

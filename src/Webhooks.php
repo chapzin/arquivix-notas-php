@@ -72,11 +72,53 @@ final class Webhooks
     {
     }
 
+    /** Default tolerance of {@see self::verifySignatureV1()}, in seconds. */
+    public const DEFAULT_TOLERANCE_SECONDS = 300;
+
     /**
-     * Verify an `X-Arquivix-Signature`-style header (`sha256=<hex>`) against the
-     * RAW request body using HMAC-SHA256. Comparison is constant-time.
+     * Verify `X-Arquivix-Timestamp` + `X-Arquivix-Signature-V1: v1=<hex>`, the HMAC-SHA256
+     * of `<timestamp>.<raw body>`. A timestamp more than `$toleranceSeconds` away from
+     * `$now` (Unix seconds, default the current time) is rejected, so a captured delivery
+     * cannot be replayed. Comparison is constant-time.
      *
      * Use the raw bytes the server sent — re-serialized JSON will never match.
+     */
+    public static function verifySignatureV1(
+        string $rawBody,
+        ?string $timestampHeader,
+        ?string $signatureHeader,
+        string $secret,
+        int $toleranceSeconds = self::DEFAULT_TOLERANCE_SECONDS,
+        ?int $now = null,
+    ): bool {
+        if ($timestampHeader === null || $signatureHeader === null || $secret === '') {
+            return false;
+        }
+
+        $timestamp = trim($timestampHeader);
+        if (preg_match('/^[0-9]{1,12}$/', $timestamp) !== 1) {
+            return false;
+        }
+
+        if (abs(($now ?? time()) - (int) $timestamp) > $toleranceSeconds) {
+            return false;
+        }
+
+        if (preg_match('/^v1=([0-9a-f]{64})$/', trim($signatureHeader), $matches) !== 1) {
+            return false;
+        }
+
+        $expected = hash_hmac('sha256', $timestamp . '.' . $rawBody, $secret);
+
+        return hash_equals($expected, $matches[1]);
+    }
+
+    /**
+     * Verify the previous `X-Arquivix-Signature` header (`sha256=<hex>`, HMAC of the
+     * RAW request body only). Comparison is constant-time.
+     *
+     * @deprecated 0.9.0 Use {@see self::verifySignatureV1()}: this header has no timestamp,
+     *             so it does not stop replays, and the API sends it only until 2027-06-30.
      */
     public static function verifySignature(string $rawBody, ?string $signatureHeader, string $secret): bool
     {

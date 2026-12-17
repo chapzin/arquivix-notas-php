@@ -243,21 +243,28 @@ if ($pdf->error === null) {
 
 ### Verify webhook signatures
 
-Always verify against the raw request body: re-serialized JSON will never match.
+Every delivery carries `X-Arquivix-Timestamp` (Unix seconds of that attempt) and `X-Arquivix-Signature-V1: v1=<hex>`, the HMAC-SHA256 of `<timestamp>.<raw body>` with the webhook secret. `Webhooks::verifySignatureV1` checks the HMAC in constant time and rejects a timestamp more than 5 minutes away from your clock (`$toleranceSeconds`, default 300 seconds), so a captured request cannot be replayed.
 
 ```php
 use ArquivixNotas\Webhooks;
 
-$rawBody = file_get_contents('php://input');
-$signature = $_SERVER['HTTP_X_ARQUIVIX_SIGNATURE'] ?? null;
+$rawBody = file_get_contents('php://input'); // the raw body: re-serialized JSON will never match
 
-if (!Webhooks::verifySignature($rawBody, $signature, $webhookSecret)) {
+$valid = Webhooks::verifySignatureV1(
+    $rawBody,
+    $_SERVER['HTTP_X_ARQUIVIX_TIMESTAMP'] ?? null,
+    $_SERVER['HTTP_X_ARQUIVIX_SIGNATURE_V1'] ?? null,
+    $webhookSecret,
+);
+if (!$valid) {
     http_response_code(400);
     exit;
 }
 
 $event = json_decode($rawBody, true); // deduplicate by $event['id']: the same event can arrive twice
 ```
+
+`Webhooks::verifySignature` (header `X-Arquivix-Signature: sha256=<hex>`, HMAC of the body only) is deprecated: it has no timestamp, and the API sends that header only until 2027-06-30. Move to `Webhooks::verifySignatureV1`.
 
 `Webhooks::WEBHOOK_EVENTS` lists the 12 events you can subscribe to (including `nfse.invoice.taker_rejected`). A webhook belongs to the environment of the key that created it: a `arquivix_test_` key cannot reach live webhooks, and URLs that resolve to private networks are refused. The `webhook.test` event is only sent by `webhooks->test()`.
 
@@ -493,7 +500,7 @@ The live contract test runs only when `ARQUIVIX_API_KEY` and `ARQUIVIX_BASE_URL`
 Packagist reads the git tags, so a release is a tag:
 
 1. Bump `ArquivixNotas\Version::VERSION` and add the entry in `CHANGELOG.md`.
-2. `git tag v0.8.0 && git push origin v0.8.0`.
+2. `git tag v0.9.0 && git push origin v0.9.0`.
 3. The `Release` workflow checks that the tag matches `Version::VERSION`, runs PHPStan and the tests, and creates the GitHub release with generated notes (it uses the built-in `GITHUB_TOKEN`; no secret is needed).
 
 One-time setup for Packagist (the repository owner): submit the repository at <https://packagist.org/packages/submit> (package `chapzin/arquivix-notas`), then in the repository's Settings > Webhooks add the Packagist webhook (or install the Packagist GitHub app) so every push and tag updates the package by itself. `API_TOKEN` and the webhook secret live on Packagist and GitHub, not in the workflow.
